@@ -45,4 +45,5 @@ priority, persona login).
 
 ## Exit check
 
-Every scenario test passes, and the screenshots in `qa/test-results/` show each variant.
+Every scenario test passes, the screenshots in `qa/test-results/` show each variant, and the Personalization preview
+panel loads in Draft Mode (`qa/preview.spec.ts`; `previewPanel: true`, see `rules/optimization.md` → Preview panel).

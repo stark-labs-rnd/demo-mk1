@@ -38,7 +38,8 @@ description: Demo MK I phase 12. Finish the demo - write the actions-only DEMO.m
      **Blocked** in `DEMO.md`.
    - **Two Live Previews** in Contentful: "ACES Live Preview" stays on local dev (`localhost:<port>`), and
      "Production (Vercel)" points the same content types at the production domain. Both are kept in sync on every
-     deploy; editors pick one in the entry sidebar.
+     deploy; editors pick one in the entry sidebar. The Personalization preview panel must load in both: run
+     `qa/preview.spec.ts` with `DEMO_BASE_URL=<production url>` after the deploy.
    - Add the production URL and the repo to `DEMO.md` (Setup), then commit.
 8. **Report** to the user, short:
    - the local URL and port

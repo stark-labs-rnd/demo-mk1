@@ -16,5 +16,8 @@ test("Live Preview opens Home in Draft Mode", async ({ page }, info) => {
   expect(csp).toContain("app.contentful.com");
   const cookies = await page.context().cookies();
   expect(cookies.some((c) => c.name === "__prerender_bypass"), "draft mode cookie").toBe(true);
+  // The Personalization preview panel (audience / variant switcher) loads in Draft Mode. Harness rule:
+  // previewPanel stays on, in both Live Preview environments (Local and Production).
+  await expect(page.locator("ctfl-opt-preview-panel"), "Personalization preview panel").toBeAttached({ timeout: 20_000 });
   await page.screenshot({ path: info.outputPath("draft-home.png"), fullPage: true });
 });

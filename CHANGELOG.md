@@ -2,6 +2,10 @@
 
 ## 0.2.0
 
+- **Demo script on `/command-center`**: `DEMO.md` (imported as text, rendered by a small Markdown converter) at the top
+  of the page, with site paths as links.
+- **Preview panel rule**: `previewPanel: true`, and the Personalization preview panel must load in both Live Preview
+  environments (local and production); `qa/preview.spec.ts` asserts `<ctfl-opt-preview-panel>` attaches in Draft Mode.
 - **`/command-center`** in every demo (template route + Demo panel link): the presenter's home base with each
   scenario's trigger, UTM links and expected headline, the fake channels, personas with sign-in, pages, Contentful deep
   links (stable ids, same as the seed scripts) and environments. Extra links: `scenario.json` → `commandCenter.links`.

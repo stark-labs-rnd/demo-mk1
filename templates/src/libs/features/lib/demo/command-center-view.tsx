@@ -181,6 +181,17 @@ export const CommandCenterView = ({ data }: { data: CommandCenterData }) => {
         </div>
       </header>
 
+      {data.script &&
+        section(
+          "Demo script",
+          <div
+            data-slot="command-center-script"
+            className="max-w-none text-sm leading-relaxed [&_a]:underline [&_a]:underline-offset-2 [&_code]:bg-subtle [&_code]:rounded [&_code]:px-1 [&_code]:text-xs [&_h2]:mt-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:bg-subtle [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:p-3 [&_table]:my-2 [&_table]:w-full [&_td]:border-border [&_td]:border-t [&_td]:py-1 [&_td]:pr-3 [&_th]:py-1 [&_th]:pr-3 [&_th]:text-left [&_ul]:list-disc [&_ul]:pl-6"
+            // DEMO.md is the demo's own file; markdownToHtml escapes it before adding markup.
+            dangerouslySetInnerHTML={{ __html: data.script }}
+          />,
+        )}
+
       {section(
         "Scenarios",
         <div className="grid gap-4 md:grid-cols-2">

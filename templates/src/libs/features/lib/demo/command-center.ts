@@ -2,8 +2,10 @@ import "server-only";
 
 import crypto from "node:crypto";
 
+import demoScript from "../../../../../DEMO.md" with { type: "text" };
 import pagesJson from "../../../../../qa/pages.json";
 import stateJson from "../../../../../.harness.json";
+import { markdownToHtml } from "./markdown";
 import { scenario } from "./scenario";
 
 /**
@@ -74,6 +76,8 @@ export interface CommandCenterData {
   extra: CcLink[];
   contentful: CcLink[];
   deployment: CcLink[];
+  /** DEMO.md (the actions-only run sheet) as HTML. */
+  script: string;
 }
 
 export const getCommandCenter = (): CommandCenterData => {
@@ -263,5 +267,6 @@ export const getCommandCenter = (): CommandCenterData => {
     })),
     contentful,
     deployment,
+    script: markdownToHtml(String(demoScript)),
   };
 };

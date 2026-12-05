@@ -85,3 +85,16 @@ headline. If the component's headline is plain text, add a rich-text headline fi
 
 `qa/optimization.spec.ts` runs each scenario: reset, trigger, reload Home, then expect the variant's headline
 text. The A/B test check only confirms that one of the two banner texts renders.
+
+
+## Preview panel (Live Preview)
+
+The Contentful Personalization preview panel (the audience and variant switcher, `<ctfl-opt-preview-panel>`) is part of
+every demo. ACES loads it in Draft Mode, which is what Contentful Live Preview opens.
+
+- Keep `aces.config.ts` → `features.optimization.previewPanel: true`.
+- It must work in **both** Live Preview environments: "ACES Live Preview" (local dev) and "Production (Vercel)" once the
+  demo is deployed. `qa/preview.spec.ts` asserts it attaches; run it against production too
+  (`DEMO_BASE_URL=<production url> pnpm exec playwright test -c qa/playwright.config.ts qa/preview.spec.ts`).
+- On the public site variants are resolved on the server, so the panel isn't shown there. Presenters switch audiences
+  on the live site with the fake sign-in, the UTM links and Reset visitor (all on `/command-center`).
