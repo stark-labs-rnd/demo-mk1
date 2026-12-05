@@ -4,6 +4,8 @@
  *
  *   node bin/gate.mjs --target <dir> [--skip build] [--only playwright]
  *
+ *   0. rsc         "use client" only where interaction needs it (files the demo added)
+ *
  *   1. typecheck   pnpm typecheck
  *   2. lint        pnpm lint
  *   3. sync        pnpm exec aces sync --check
@@ -41,6 +43,52 @@ const run = (key, cmd, argv) => {
   if (!passed) console.log(out.trim().split("\n").slice(-40).join("\n"));
 };
 
+/**
+ * RSC first: a "use client" file the demo added must need the client (hooks, event handlers, window/document).
+ * Content components render on the server; only interaction gets a small client island. Files from the
+ * create-aces-app scaffold (the repo's first commit) belong to the framework and are only counted.
+ * Mark a deliberate exception with a comment: `// client: <reason>`.
+ */
+const clientCheck = () => {
+  if (!want("rsc")) return;
+  step("rsc: \"use client\" only where interaction needs it");
+  const t = Date.now();
+  const first = spawnSync("git", ["rev-list", "--max-parents=0", "HEAD"], { cwd: target, encoding: "utf8" }).stdout.trim().split("\n")[0];
+  const scaffold = new Set(
+    first ? spawnSync("git", ["ls-tree", "-r", "--name-only", first], { cwd: target, encoding: "utf8" }).stdout.split("\n") : [],
+  );
+  const NEEDS_CLIENT = /\buse[A-Z]\w*\(|\bon[A-Z]\w*=\{|\bwindow\.|\bdocument\.|\blocalStorage\b|\bnavigator\./;
+  const files = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(path.join(target, dir), { withFileTypes: true })) {
+      const rel = path.join(dir, e.name);
+      if (e.isDirectory()) walk(rel);
+      else if (/\.tsx?$/.test(e.name)) files.push(rel);
+    }
+  };
+  walk("src");
+  const offenders = [];
+  let framework = 0;
+  for (const rel of files) {
+    const text = fs.readFileSync(path.join(target, rel), "utf8");
+    if (!/^\s*["']use client["']/.test(text)) continue;
+    if (scaffold.has(rel)) {
+      framework++;
+      continue;
+    }
+    if (NEEDS_CLIENT.test(text) || /\/\/ client: /.test(text) || /(^|\/)(client|preview)\.tsx?$/.test(rel)) continue;
+    offenders.push(rel);
+  }
+  const passed = offenders.length === 0;
+  const tail = passed
+    ? `No unnecessary client components (${framework} framework file(s) from the scaffold not checked).`
+    : `"use client" without hooks, handlers or browser APIs (make them server components, or mark // client: <reason>):\n${offenders.map((o) => `  ${o}`).join("\n")}`;
+  results.push({ key: "rsc", passed, seconds: Math.round((Date.now() - t) / 1000), tail });
+  (passed ? ok : fail)(`rsc ${passed ? "passed" : "FAILED"}`);
+  if (!passed) console.log(tail);
+};
+
+clientCheck();
 run("typecheck", "pnpm", ["typecheck"]);
 run("lint", "pnpm", ["lint"]);
 run("sync", "pnpm", ["exec", "aces", "sync", "--check"]);

@@ -17,6 +17,8 @@ description: Demo MK I phase 7. Make the components in PLAN.md - customize ACES 
   3. Render them in `render.tsx`, including `ContentfulLivePreview.getProps({ entryId, fieldId, locale })` on each
      editable element.
   4. Run `pnpm exec aces models export`.
+- **Server first:** every render stays a server component (no `"use client"`; `rules/aces.md` → Performance).
+  Interaction goes in a small client child, or better, plain HTML (a GET form).
 - **New:**
   ```bash
   pnpm exec aces component add "<Name>" --description "<one line>" [--optimization|--no-optimization]

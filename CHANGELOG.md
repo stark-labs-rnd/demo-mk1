@@ -2,6 +2,10 @@
 
 ## 0.2.0
 
+- **Performance: server components first.** `rules/aces.md` → Performance; the gate's new `rsc` check fails on any
+  `"use client"` file a demo added without hooks, handlers or browser APIs; the components and theme skills say how
+  (server renders, GET forms over React state, `priority` on the hero image and logo, variable fonts with `block` for
+  display faces). Found on Four Seasons: the first load swapped fonts and left the hero grey.
 - **Fix: everything showed under "All Visitors" in the Personalization preview panel.** `seed-optimization.mjs` gave
   audiences and experiences their own UUIDs (`nt_audience_id`, `nt_experience_id`); the panel groups experiences by the
   audience entry's `sys.id`, so nothing matched. Both ids are now the entry id (the app's convention), and

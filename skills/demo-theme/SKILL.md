@@ -13,6 +13,8 @@ description: Demo MK I phase 6. Restyle the unstyled ACES site to the client bra
    accent, action/action-hover, link, border, muted), with matching `on-*` colors that meet WCAG AA contrast. Set the
    radii and the type scale.
 2. **Fonts** (`src/libs/theme/lib/fonts.ts`): the heading and body families, or their substitutes, via `next/font/google`.
+   Prefer variable fonts and leave out the weight list (one file per family); `display: "block"` for heading and
+   display faces, `"swap"` for body. The header logo and the hero image get `priority`.
 3. **Custom skin:** create `src/styles/custom/` with one CSS file per component (button, header, footer, hero, banner,
    lockup, demo), targeting `[data-slot]` / `[data-variant]`. Import them in the order the template's `styles.css`
    documents. Get the slot names from the DOM.

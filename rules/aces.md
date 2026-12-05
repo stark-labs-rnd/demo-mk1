@@ -26,6 +26,24 @@ conventions. Read it after scaffolding. This file adds the harness's choices on 
 
 Record every decision in `PLAN.md` → Components, with the source UI it copies (a page URL and its screenshot in `research/`).
 
+## Performance: server components first
+
+Visitors should get HTML, not JavaScript. A demo that "loads like a client app" (content popping in, fonts
+swapping) looks broken in front of a customer.
+
+- **Content components are server components.** A cf component's `render.tsx`, detail views, cards, listings,
+  headers and footers have **no `"use client"`**. They render on the server (index.tsx / page.tsx) and Live Preview
+  reuses them inside the client wrapper (`client.tsx`, `preview.tsx`), so they must not use hooks or handlers.
+- **Client only for interaction,** and then as a small island: a menu button, a drawer, a sign-in card. Prefer
+  plain HTML first: a form that submits with GET (the Booking Bar posts `?destination=` and the route redirects)
+  needs no JavaScript at all. A deliberate exception gets a `// client: <reason>` comment.
+- **The largest image above the fold loads first:** pass `priority` to the hero image and the header logo
+  (`Image`, `ImageFill`, `CfImage`, `Logo`; ACES 1.3+). Everything below the fold stays lazy.
+- **Fonts:** use variable Google fonts without weight lists (one file per family), and `display: "block"` for the
+  heading and display faces so headlines paint once in the right font; body text can `swap`.
+- **The gate checks it:** `rsc` fails on any `"use client"` file the demo added that has no hooks, handlers or
+  browser APIs. Verify a load with a throttled filmstrip if anything looks like it pops in.
+
 ## Page types and custom content types
 
 - Use `pnpm exec aces page add "<Name>" [--listing] [--path <segment>] [--body <pageBody|richText>]` for routed
