@@ -1,9 +1,9 @@
 ---
 name: demo-content-types
-description: Demo MK I phase 7. Build the brief's custom content types into the ACES site - routed page types (aces page add), shared entry types, and external-system data mocked as an API with a reference field plus Contentful enrichment (like storage units from Hive or products from SFCC). Skip when the brief lists none.
+description: Demo MK I phase 8. Build the brief's custom content types into the ACES site - routed page types (aces page add), shared entry types, and external-system data mocked as an API with a reference field plus Contentful enrichment (like storage units from Hive or products from SFCC). Skip when the brief lists none.
 ---
 
-# Phase 7: Custom content types
+# Phase 8: Custom content types
 
 `$HARNESS` = `<this skill dir>/../..`. Rules: `$HARNESS/rules/aces.md` → Page types and custom content types.
 

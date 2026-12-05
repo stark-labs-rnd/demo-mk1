@@ -4,10 +4,10 @@
  *
  *   node bin/scaffold.mjs --target <dir> --brand "<Brand>" [--components Hero,Banner,Lockup] [--site-url <url>]
  *
- * Needs CONTENTFUL_SPACE_ID and CONTENTFUL_MANAGEMENT_TOKEN in the environment
- * (CONTENTFUL_ENVIRONMENT optional). Delivery/Preview tokens are taken from
- * CONTENTFUL_DELIVERY_TOKEN / CONTENTFUL_PREVIEW_TOKEN, or an API key named
- * "<Brand> demo (MK I)" is found or created. Tokens travel only through the
+ * Needs CONTENTFUL_MANAGEMENT_TOKEN. The space, environment and API key come from
+ * <target>/.harness.json (written by the environment phase), or CONTENTFUL_SPACE_ID /
+ * CONTENTFUL_ENVIRONMENT. Delivery/Preview tokens are taken from CONTENTFUL_DELIVERY_TOKEN /
+ * CONTENTFUL_PREVIEW_TOKEN, or read from that API key ("<Brand> demo (MK I)", created if missing). Tokens travel only through the
  * child process environment (never argv, never stdout).
  *
  * The target may already hold the intake/research/plan files (brief.md,
@@ -17,18 +17,20 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
-import { args, cma, fail, HARNESS, manifest, ok, portFor, slugify, step, writeState } from "./lib/common.mjs";
+import { args, cma, fail, HARNESS, manifest, ok, portFor, readState, slugify, step, writeState } from "./lib/common.mjs";
 
 const a = args();
 const target = path.resolve(a.target || a._[0] || process.env.HARNESS_TARGET_DIR || "");
-const brand = a.brand;
+const state = readState(target) ?? {};
+const brand = a.brand || state.brand;
 if (!a.target && !a._[0] && !process.env.HARNESS_TARGET_DIR) throw new Error("--target is required");
 if (!brand) throw new Error("--brand is required");
 
-const space = process.env.CONTENTFUL_SPACE_ID;
-const environment = process.env.CONTENTFUL_ENVIRONMENT || "master";
+const space = state.space || process.env.CONTENTFUL_SPACE_ID; // the run's own space wins
+const environment = state.environment || process.env.CONTENTFUL_ENVIRONMENT || "master";
 const token = process.env.CONTENTFUL_MANAGEMENT_TOKEN;
-if (!space || !token) throw new Error("CONTENTFUL_SPACE_ID and CONTENTFUL_MANAGEMENT_TOKEN must be set");
+if (!token) throw new Error("CONTENTFUL_MANAGEMENT_TOKEN must be set");
+if (!space) throw new Error("No space: run the environment phase (bin/environment.mjs) first, or set CONTENTFUL_SPACE_ID");
 
 const slug = a.slug || slugify(brand);
 const port = Number(a.port) || portFor(slug);
@@ -45,7 +47,7 @@ if (fs.existsSync(path.join(target, "aces.config.ts"))) {
   if (!delivery || !preview) {
     const name = `${brand} demo (MK I)`;
     const keys = await cma(token, "GET", `/spaces/${space}/api_keys?limit=100`);
-    let key = keys.items.find((k) => k.name === name);
+    let key = keys.items.find((k) => k.sys.id === state.apiKeyId) ?? keys.items.find((k) => k.name === name);
     if (!key) {
       key = await cma(token, "POST", `/spaces/${space}/api_keys`, {
         name,
@@ -60,7 +62,7 @@ if (fs.existsSync(path.join(target, "aces.config.ts"))) {
           name: key.name,
           description: key.description,
           environments: [...key.environments, { sys: { type: "Link", linkType: "Environment", id: environment } }],
-        });
+        }, { "X-Contentful-Version": String(key.sys.version) });
       }
       ok(`Using API key "${name}"`);
     }

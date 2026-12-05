@@ -1,9 +1,9 @@
 ---
 name: demo-theme
-description: Demo MK I phase 5. Restyle the unstyled ACES site to the client brand from research/brand.json - tokens, fonts, surfaces, custom skin CSS per component, logo, favicon, header/footer layout and metadata - following ACES Restyling order.
+description: Demo MK I phase 6. Restyle the unstyled ACES site to the client brand from research/brand.json - tokens, fonts, surfaces, custom skin CSS per component, logo, favicon, header/footer layout and metadata - following ACES Restyling order.
 ---
 
-# Phase 5: Theme
+# Phase 6: Theme
 
 `$HARNESS` = `<this skill dir>/../..`. Rules: `$HARNESS/rules/brand.md`, plus `$DEMO/AGENTS.md` → **Restyling**.
 

@@ -27,15 +27,16 @@ Run them in order, through the `new-demo` skill. Each phase has an exit check; c
 |---|---|---|---|
 | 1 | Intake | `demo-intake` | `brief.md` complete, `bin/preflight.mjs` passes |
 | 2 | Research | `demo-research` | `research/brand.json`, `research/RESEARCH.md`, `research/content/*`, assets logged |
-| 3 | Plan | `demo-plan` | `PLAN.md` written; **stop for approval if a human is present** |
-| 4 | Scaffold | `demo-scaffold` | ACES app builds, `aces doctor` clean, templates applied |
-| 5 | Theme | `demo-theme` | tokens, fonts, logo, header/footer match `brand.json` |
-| 6 | Components | `demo-components` | every component in `PLAN.md` renders with Live Preview |
-| 7 | Content types | `demo-content-types` | custom types modeled, routed and rendering |
-| 8 | Seed | `demo-seed` | every page in `PLAN.md` published, no skeletons |
-| 9 | Optimization | `demo-optimization` | every scenario's trigger shows its variant |
-| 10 | QA | `demo-qa` | `bin/gate.mjs` passes, `qa/report.md` written |
-| 11 | Handoff | `demo-handoff` | `DEMO.md`, reset works, pushed (and deployed, if asked) |
+| 3 | Environment | `demo-environment` | space (new, with approval, or given), API key, Personalization app, Development data bucket; `bin/environment.mjs` exits 0 |
+| 4 | Plan | `demo-plan` | `PLAN.md` written; **stop for approval if a human is present** |
+| 5 | Scaffold | `demo-scaffold` | ACES app builds, `aces doctor` clean, templates applied |
+| 6 | Theme | `demo-theme` | tokens, fonts, logo, header/footer match `brand.json` |
+| 7 | Components | `demo-components` | every component in `PLAN.md` renders with Live Preview |
+| 8 | Content types | `demo-content-types` | custom types modeled, routed and rendering |
+| 9 | Seed | `demo-seed` | every page in `PLAN.md` published, no skeletons |
+| 10 | Optimization | `demo-optimization` | every scenario's trigger shows its variant |
+| 11 | QA | `demo-qa` | `bin/gate.mjs` passes, `qa/report.md` written |
+| 12 | Handoff | `demo-handoff` | `DEMO.md`, reset works, pushed (and deployed, if asked) |
 
 **Human present or not:** the run is *attended* if a person is answering in this session. In that case, stop after
 the Plan phase and wait for approval. Unattended runs (a scheduled or remote agent, or `HARNESS_UNATTENDED=1`)
@@ -43,11 +44,16 @@ keep going, but still respect every stop below.
 
 ## Stops (always ask, attended or not)
 
-- Creating a Contentful space or environment.
+- Creating a Contentful space. Attended: ask once (name, organization, the Personalization install and its
+  Marketplace terms, the data bucket). Unattended: only when the workspace sets `HARNESS_ALLOW_SPACE_CREATE=1`.
+  Never create an environment, and never delete a space.
+- Moving an existing space to another Personalization data bucket (`--rebucket`).
 - Deleting or archiving entries, assets or content types that the harness didn't create in this run.
 - Any public deployment (production, or a preview URL without protection).
 - Rewriting git history (force-push, rebase of pushed commits).
-- Anything that would send the management token anywhere except `api.contentful.com` / `upload.contentful.com`.
+- Anything that would send the management token anywhere except `api.contentful.com` / `upload.contentful.com`, or
+  the Personalization app's token endpoint (`authentication.ninetailed.co`), which `bin/environment.mjs` uses the
+  way the app's own config screen does.
 
 If a stop blocks an unattended run, finish everything that doesn't depend on it, write the blocker at the top of
 `DEMO.md` under **Blocked**, and end the run.

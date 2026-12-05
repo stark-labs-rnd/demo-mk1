@@ -98,11 +98,11 @@ export const parseBrief = (text) => {
 };
 
 /** Contentful Management API call. The token is only ever sent to api.contentful.com. */
-export const cma = async (token, method, url, body) => {
+export const cma = async (token, method, url, body, headers = {}) => {
   for (let attempt = 0; attempt < 6; attempt++) {
     const res = await fetch(url.startsWith("http") ? url : `https://api.contentful.com${url}`, {
       method,
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/vnd.contentful.management.v1+json" },
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/vnd.contentful.management.v1+json", ...headers },
       body: body ? JSON.stringify(body) : undefined,
     });
     if (res.status === 429) {
@@ -137,4 +137,48 @@ export const writeState = (demo, patch) => {
   const next = { ...(readState(demo) ?? {}), ...patch };
   fs.writeFileSync(stateFile(demo), `${JSON.stringify(next, null, 2)}\n`);
   return next;
+};
+
+/* ------------------------------------------------ Contentful Personalization
+ * The app's own backend (data buckets and space connections) isn't part of the
+ * CMA. It accepts a short-lived token that Contentful signs for the installed
+ * app: CMA `signed_requests` → authentication.ninetailed.co/v1/tokens. The
+ * management token is sent only to api.contentful.com and to the app's
+ * authentication endpoint, the same as the app's own config screen does.
+ */
+export const PERSONALIZATION = {
+  auth: "https://authentication.ninetailed.co",
+  management: "https://management.ninetailed.co",
+  integration: "https://integration.ninetailed.co",
+  marketplaceTerms: "i-accept-end-user-license-agreement,i-accept-marketplace-terms-of-service,i-accept-privacy-policy",
+};
+
+/** A Personalization API token for one space/environment (the app must be installed there). */
+export const personalizationToken = async (token, space, env, org) => {
+  const signed = await cma(
+    token,
+    "POST",
+    `/spaces/${space}/environments/${env}/app_installations/${PERSONALIZATION_APP_ID}/signed_requests`,
+    { method: "POST", path: "/v1/tokens", headers: { "x-contentful-organization-id": org } },
+  );
+  const res = await fetch(`${PERSONALIZATION.auth}/v1/tokens`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "x-contentful-organization-id": org, ...signed.additionalHeaders },
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json.data?.token) throw new Error(`Personalization token → ${res.status} ${json.message ?? ""}`);
+  return json.data.token;
+};
+
+/** Call a Personalization API (never with the management token). Returns `data`; 404 → null. */
+export const p13n = async (ntToken, method, url, body) => {
+  const res = await fetch(url, {
+    method,
+    headers: { authorization: `Bearer ${ntToken}`, "content-type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 404 && method === "GET") return null;
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`${method} ${url.replace(/\?.*/, "")} → ${res.status} ${json.message ?? ""}`);
+  return json.data;
 };

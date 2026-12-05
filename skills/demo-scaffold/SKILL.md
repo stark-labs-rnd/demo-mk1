@@ -1,20 +1,21 @@
 ---
 name: demo-scaffold
-description: Demo MK I phase 4. Scaffold the ACES marketing website (pinned create-aces-app, unstyled, Optimization on, no demo content) into the target folder, mint/reuse Contentful API keys, apply the harness templates (seed scripts, scenario, demo panel, fake login, fake channels, QA), and verify it builds.
+description: Demo MK I phase 5. Scaffold the ACES marketing website (pinned create-aces-app, unstyled, Optimization on, no demo content) into the target folder against the space from the environment phase, apply the harness templates (seed scripts, scenario, demo panel, fake login, fake channels, QA), and verify it builds.
 ---
 
-# Phase 4: Scaffold
+# Phase 5: Scaffold
 
 `$HARNESS` = `<this skill dir>/../..`.
 
 ## Steps
 
-1. Run the scaffold. It reads `CONTENTFUL_*` from the environment, and the tokens never appear on the command line:
+1. Run the scaffold. It reads the space, environment and API key from `.harness.json` (the environment phase wrote
+   them) and the management token from the environment. The tokens never appear on the command line:
    ```bash
    node $HARNESS/bin/scaffold.mjs --target $DEMO --brand "<Brand>" [--components Hero,Banner,Lockup]
    ```
    It does the following:
-   - Finds or creates the API key "<Brand> demo (MK I)".
+   - Reads the Delivery and Preview tokens from the API key "<Brand> demo (MK I)".
    - Runs `create-aces-app@<pin> --yes --skin none --optimization --no-demo-content`, which builds next to the
      target and moves in beside `brief.md`, `research/` and `PLAN.md`.
    - Applies the templates.

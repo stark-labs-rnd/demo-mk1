@@ -1,9 +1,9 @@
 ---
 name: demo-qa
-description: Demo MK I phase 10. Run the QA gate on the demo (typecheck, lint, aces sync --check, build, aces doctor, Playwright smoke/preview/optimization on desktop and mobile), have the qa agent judge screenshots against the brand research, fix failures, and repeat until it passes.
+description: Demo MK I phase 11. Run the QA gate on the demo (typecheck, lint, aces sync --check, build, aces doctor, Playwright smoke/preview/optimization on desktop and mobile), have the qa agent judge screenshots against the brand research, fix failures, and repeat until it passes.
 ---
 
-# Phase 10: QA gate
+# Phase 11: QA gate
 
 `$HARNESS` = `<this skill dir>/../..`.
 

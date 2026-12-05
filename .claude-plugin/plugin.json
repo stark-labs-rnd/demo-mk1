@@ -1,6 +1,6 @@
 {
   "name": "demo-mk1",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Demo MK I: turns a client brief into a branded ACES marketing-site demo with Contentful content and Optimization.",
   "author": { "name": "Stark Labs" },
   "keywords": ["contentful", "aces", "demo", "optimization", "harness"]

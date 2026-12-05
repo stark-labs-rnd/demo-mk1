@@ -5,6 +5,7 @@
  *   node bin/preflight.mjs [--brief <file>] [--target <dir>] [--json]
  *
  * Inputs come from the flags, then HARNESS_BRIEF / HARNESS_TARGET_DIR and the CONTENTFUL_* env vars.
+ * No CONTENTFUL_SPACE_ID means the environment phase creates one, which needs an organization.
  * Prints a checklist (or JSON with --json) and exits 1 when a required input is missing,
  * so the intake skill knows exactly what to ask. Never prints secret values.
  */
@@ -30,8 +31,10 @@ const result = {
     optimization: brief.optimization ? "from brief" : "default playbook",
     deployment: brief.deployment ?? env.HARNESS_DEPLOY ?? "none",
     targetDir: target ? path.resolve(target) : null,
-    spaceId: env.CONTENTFUL_SPACE_ID ?? null,
+    spaceId: env.CONTENTFUL_SPACE_ID ?? "will be created",
+    organizationId: env.CONTENTFUL_ORGANIZATION_ID ?? (env.CONTENTFUL_SPACE_ID ? "from the space" : null),
     environment: env.CONTENTFUL_ENVIRONMENT || "master",
+    dataBucket: env.HARNESS_DATA_BUCKET || "development",
     deliveryToken: env.CONTENTFUL_DELIVERY_TOKEN ? "set" : "will be minted",
     previewToken: env.CONTENTFUL_PREVIEW_TOKEN ? "set" : "will be minted",
     managementToken: env.CONTENTFUL_MANAGEMENT_TOKEN ? "set" : null,
@@ -75,7 +78,20 @@ if (result.inputs.targetDir) {
 }
 
 const token = env.CONTENTFUL_MANAGEMENT_TOKEN;
-if (token && result.inputs.spaceId) {
+if (token && !env.CONTENTFUL_SPACE_ID && !result.inputs.organizationId) {
+  // A new space needs an organization: fine when the token sees exactly one.
+  try {
+    const orgs = (await cma(token, "GET", "/organizations?limit=100")).items;
+    if (orgs.length === 1) result.inputs.organizationId = `${orgs[0].sys.id} (only one)`;
+    else {
+      result.missing.push("organizationId");
+      result.organizations = orgs.map((o) => ({ id: o.sys.id, name: o.name }));
+    }
+  } catch (e) {
+    result.checks.organizations = `error: ${e.message}`;
+  }
+}
+if (token && env.CONTENTFUL_SPACE_ID) {
   try {
     const space = await cma(token, "GET", `/spaces/${result.inputs.spaceId}`);
     result.checks.space = `ok (${space.name})`;
@@ -83,7 +99,7 @@ if (token && result.inputs.spaceId) {
     result.checks.environment = "ok";
     result.checks.personalizationApp = (await personalizationInstalled(token, result.inputs.spaceId, result.inputs.environment))
       ? "installed"
-      : "NOT installed (install Contentful Personalization on the space)";
+      : "will be installed (environment phase)";
   } catch (e) {
     result.checks.space = `error: ${e.message}`;
   }
@@ -96,7 +112,6 @@ const blocking = [
     .map(([k, v]) => `${k}: ${v}`),
 ];
 if (result.checks.target === "not empty and not a harness demo") blocking.push("target: not empty and not a harness demo");
-if (String(result.checks.personalizationApp).startsWith("NOT")) blocking.push("personalizationApp: not installed");
 result.ready = blocking.length === 0;
 result.blocking = blocking;
 
@@ -104,9 +119,9 @@ if (a.json) {
   console.log(JSON.stringify(result, null, 2));
 } else {
   step(`Demo MK I preflight (${manifest.name}@${manifest.version} → ${pkg}@${version})`);
-  for (const [k, v] of Object.entries(result.inputs)) (v || !manifest.inputs[k]?.required ? ok : fail)(`${k}: ${v === false ? "none" : v ?? "missing"}`);
+  for (const [k, v] of Object.entries(result.inputs)) (result.missing.includes(k) ? fail : ok)(`${k}: ${v === false ? "none" : v ?? "missing"}`);
   step("Checks");
-  for (const [k, v] of Object.entries(result.checks)) (String(v).startsWith("ok") || v === "installed" || String(v).includes("resume") ? ok : warn)(`${k}: ${v}`);
+  for (const [k, v] of Object.entries(result.checks)) (String(v).startsWith("ok") || v === "installed" || String(v).includes("resume") || String(v).startsWith("will be") ? ok : warn)(`${k}: ${v}`);
   step(result.ready ? "Ready" : "Blocked");
   for (const b of blocking) fail(b);
 }

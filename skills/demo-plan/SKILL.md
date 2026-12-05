@@ -1,9 +1,9 @@
 ---
 name: demo-plan
-description: Demo MK I phase 3. Turn the brief and research into PLAN.md (pages, ACES component decisions, custom content types, the Optimization scenarios and personas, the authoring story) and the first draft of demo/scenario.json. Stops for approval when a human is present.
+description: Demo MK I phase 4. Turn the brief and research into PLAN.md (pages, ACES component decisions, custom content types, the Optimization scenarios and personas, the authoring story) and the first draft of demo/scenario.json. Stops for approval when a human is present.
 ---
 
-# Phase 3: Plan
+# Phase 4: Plan
 
 `$HARNESS` = `<this skill dir>/../..`. Template: `$HARNESS/templates/PLAN.md`.
 

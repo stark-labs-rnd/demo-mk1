@@ -2,7 +2,7 @@
   "$comment": "Demo MK I manifest. The harness reads this; a workspace reads `requires` to grant what the harness needs. No paths or secrets here.",
   "name": "demo-mk1",
   "title": "Demo MK I",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "builds": "A custom marketing-site demo for one client brand: ACES, branded from research, seeded, with Contentful Optimization.",
   "framework": {
     "name": "aces",
@@ -11,33 +11,119 @@
     "template": "marketing-website",
     "skin": "none",
     "optimization": true,
-    "optimizationComponents": ["Hero", "Banner", "Lockup"]
+    "optimizationComponents": [
+      "Hero",
+      "Banner",
+      "Lockup"
+    ]
   },
   "inputs": {
-    "brandName": { "required": true, "brief": "# <Brand>" },
-    "brandDomain": { "required": true, "brief": "first URL in the brief" },
-    "overview": { "required": false, "brief": "## Overview" },
-    "customContentTypes": { "required": false, "brief": "## Custom Content Types" },
-    "optimization": { "required": false, "brief": "## Personalization/Optimization", "default": "persona, intent, outbound, ab-test" },
-    "deployment": { "required": false, "brief": "## Deployment", "env": "HARNESS_DEPLOY", "default": "none", "values": ["none", "vercel-preview", "vercel-production"] },
-    "targetDir": { "required": true, "arg": "target", "env": "HARNESS_TARGET_DIR" },
-    "spaceId": { "required": true, "env": "CONTENTFUL_SPACE_ID" },
-    "environment": { "required": false, "env": "CONTENTFUL_ENVIRONMENT", "default": "master" },
-    "deliveryToken": { "required": false, "env": "CONTENTFUL_DELIVERY_TOKEN", "note": "minted by bin/scaffold.mjs when absent" },
-    "previewToken": { "required": false, "env": "CONTENTFUL_PREVIEW_TOKEN", "note": "minted by bin/scaffold.mjs when absent" },
-    "managementToken": { "required": true, "env": "CONTENTFUL_MANAGEMENT_TOKEN", "secret": true }
+    "brandName": {
+      "required": true,
+      "brief": "# <Brand>"
+    },
+    "brandDomain": {
+      "required": true,
+      "brief": "first URL in the brief"
+    },
+    "overview": {
+      "required": false,
+      "brief": "## Overview"
+    },
+    "customContentTypes": {
+      "required": false,
+      "brief": "## Custom Content Types"
+    },
+    "optimization": {
+      "required": false,
+      "brief": "## Personalization/Optimization",
+      "default": "persona, intent, outbound, ab-test"
+    },
+    "deployment": {
+      "required": false,
+      "brief": "## Deployment",
+      "env": "HARNESS_DEPLOY",
+      "default": "none",
+      "values": [
+        "none",
+        "vercel-preview",
+        "vercel-production"
+      ]
+    },
+    "targetDir": {
+      "required": true,
+      "arg": "target",
+      "env": "HARNESS_TARGET_DIR"
+    },
+    "spaceId": {
+      "required": false,
+      "env": "CONTENTFUL_SPACE_ID",
+      "note": "absent: the environment phase creates \"<Brand> Demo\" (with approval)"
+    },
+    "organizationId": {
+      "required": false,
+      "env": "CONTENTFUL_ORGANIZATION_ID",
+      "note": "needed to create a space when the token can see more than one organization"
+    },
+    "environment": {
+      "required": false,
+      "env": "CONTENTFUL_ENVIRONMENT",
+      "default": "master"
+    },
+    "dataBucket": {
+      "required": false,
+      "env": "HARNESS_DATA_BUCKET",
+      "default": "development",
+      "note": "Personalization data bucket the space environment is connected to"
+    },
+    "deliveryToken": {
+      "required": false,
+      "env": "CONTENTFUL_DELIVERY_TOKEN",
+      "note": "read from the API key the environment phase creates when absent"
+    },
+    "previewToken": {
+      "required": false,
+      "env": "CONTENTFUL_PREVIEW_TOKEN",
+      "note": "read from the API key the environment phase creates when absent"
+    },
+    "managementToken": {
+      "required": true,
+      "env": "CONTENTFUL_MANAGEMENT_TOKEN",
+      "secret": true
+    }
   },
   "briefEnv": "HARNESS_BRIEF",
   "requires": {
     "node": ">=22",
-    "commands": ["node", "pnpm", "npx", "git"],
-    "optionalCommands": ["gh", "vercel"],
-    "network": ["api.contentful.com", "upload.contentful.com", "cdn.contentful.com", "preview.contentful.com", "graphql.contentful.com", "experience.ninetailed.co", "registry.npmjs.org", "the brand domain (research)"],
+    "commands": [
+      "node",
+      "pnpm",
+      "npx",
+      "git"
+    ],
+    "optionalCommands": [
+      "gh",
+      "vercel"
+    ],
+    "network": [
+      "api.contentful.com",
+      "upload.contentful.com",
+      "cdn.contentful.com",
+      "preview.contentful.com",
+      "graphql.contentful.com",
+      "experience.ninetailed.co",
+      "registry.npmjs.org",
+      "authentication.ninetailed.co",
+      "management.ninetailed.co",
+      "integration.ninetailed.co",
+      "the brand domain (research)"
+    ],
     "playwright": "@playwright/test with chromium (installed into the demo by the scaffold phase)"
   },
   "phases": [
     "intake",
     "research",
+    "environment",
     "plan",
     "scaffold",
     "theme",
@@ -47,5 +133,6 @@
     "optimization",
     "qa",
     "handoff"
-  ]
+  ],
+  "allowSpaceCreateEnv": "HARNESS_ALLOW_SPACE_CREATE"
 }

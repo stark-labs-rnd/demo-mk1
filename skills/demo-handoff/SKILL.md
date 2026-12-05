@@ -1,9 +1,9 @@
 ---
 name: demo-handoff
-description: Demo MK I phase 11. Finish the demo - write the actions-only DEMO.md run sheet, prove reset works, record findings, commit, push, and deploy only if the brief asks (asking before anything public).
+description: Demo MK I phase 12. Finish the demo - write the actions-only DEMO.md run sheet, prove reset works, record findings, commit, push, and deploy only if the brief asks (asking before anything public).
 ---
 
-# Phase 11: Handoff
+# Phase 12: Handoff
 
 `$HARNESS` = `<this skill dir>/../..`. Template: `$HARNESS/templates/DEMO.md`.
 

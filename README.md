@@ -10,6 +10,9 @@ the pinned version in `harness.json`, and it never assumes anything about your m
 
 ## What a run produces
 
+A Contentful space for the brand ("<Brand> Demo", created with your OK, or one you give it), with an API key,
+the Contentful Personalization app installed and the environment connected to the **Development** data bucket.
+
 In the target folder, a git repo containing:
 
 - An ACES marketing website: unstyled base, restyled to the brand, with Optimization installed.
@@ -53,16 +56,21 @@ The harness takes one brief (`templates/brief.md` shows the format) plus environ
 | Optimization instructions | `## Personalization/Optimization` | no (default playbook) |
 | Deployment | `## Deployment` or `HARNESS_DEPLOY` | no (`none`) |
 | Target folder | prompt or `HARNESS_TARGET_DIR` | yes |
-| Space ID / environment | `CONTENTFUL_SPACE_ID`, `CONTENTFUL_ENVIRONMENT` | yes / `master` |
-| Delivery / Preview tokens | `CONTENTFUL_DELIVERY_TOKEN`, `CONTENTFUL_PREVIEW_TOKEN` | no (minted) |
 | Management token | `CONTENTFUL_MANAGEMENT_TOKEN` | yes |
+| Organization | `CONTENTFUL_ORGANIZATION_ID` | only to create a space when the token sees several orgs |
+| Existing space / environment | `CONTENTFUL_SPACE_ID`, `CONTENTFUL_ENVIRONMENT` | no (a new space is created) / `master` |
+| Data bucket | `HARNESS_DATA_BUCKET` | no (`development`) |
+| Delivery / Preview tokens | `CONTENTFUL_DELIVERY_TOKEN`, `CONTENTFUL_PREVIEW_TOKEN` | no (from the API key it creates) |
 
-The space needs the **Contentful Personalization** app installed. The harness never creates a space.
+The **environment** phase (after research) does the Contentful setup with the management token alone: it creates
+the space, an API key, installs Contentful Personalization (accepting its Marketplace terms) and connects the
+Development data bucket. Creating a space always needs approval: a yes in the session, or `HARNESS_ALLOW_SPACE_CREATE=1` for
+unattended runs. Given an existing space, it fills in only what's missing and never deletes anything.
 
 ## What a workspace provides
 
 A workspace (a machine that runs builds on its own) sets `HARNESS_BRIEF` to a client note, exports the Contentful
-variables from its own secret store, and grants the commands in `harness.json` → `requires`. Nothing in this repo
+variables from its own secret store (and `HARNESS_ALLOW_SPACE_CREATE=1` if unattended runs may create spaces), and grants the commands in `harness.json` → `requires`. Nothing in this repo
 refers to a particular workspace.
 
 ## Layout
@@ -76,7 +84,7 @@ refers to a particular workspace.
 | `rules/` | Detail the skills link to: ACES, research, brand, content, Optimization (safety stops are in `HARNESS.md`) |
 | `questions/intake.md` | What to ask for each missing input |
 | `templates/` | Files copied **into** the demo. After that the demo owns them |
-| `bin/` | Plain Node scripts: `preflight`, `scaffold`, `apply-templates`, `gate` |
+| `bin/` | Plain Node scripts: `preflight`, `environment`, `scaffold`, `apply-templates`, `gate` |
 
 **Delete test:** after a build, delete this harness. The demo must still run, reset and pass its own `qa/`.
 

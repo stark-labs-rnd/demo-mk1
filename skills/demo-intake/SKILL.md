@@ -1,6 +1,6 @@
 ---
 name: demo-intake
-description: Demo MK I phase 1. Collect the build inputs (brand, domain, overview, custom content types, optimization instructions, Contentful space/tokens, target folder, deployment) from the prompt, a brief file (HARNESS_BRIEF) or the environment, and ask only for what is missing. Writes brief.md and runs preflight.
+description: Demo MK I phase 1. Collect the build inputs (brand, domain, overview, custom content types, optimization instructions, the management token and, optionally, an existing space or the organization for a new one, target folder, deployment) from the prompt, a brief file (HARNESS_BRIEF) or the environment, and ask only for what is missing. Writes brief.md and runs preflight.
 ---
 
 # Phase 1: Intake
@@ -13,8 +13,10 @@ description: Demo MK I phase 1. Collect the build inputs (brand, domain, overvie
    1. The user's prompt (brand, URL, notes pasted in, a target path).
    2. `HARNESS_BRIEF`: a path to a brief or client note (the format in `$HARNESS/templates/brief.md`). If it's a
       folder, use the note that has "Use this for Demo" in it, or the newest `.md` with a URL near the top.
-   3. Environment: `HARNESS_TARGET_DIR`, `HARNESS_DEPLOY`, `CONTENTFUL_SPACE_ID`, `CONTENTFUL_ENVIRONMENT`,
-      `CONTENTFUL_DELIVERY_TOKEN`, `CONTENTFUL_PREVIEW_TOKEN`, `CONTENTFUL_MANAGEMENT_TOKEN`.
+   3. Environment: `HARNESS_TARGET_DIR`, `HARNESS_DEPLOY`, `CONTENTFUL_MANAGEMENT_TOKEN`, `CONTENTFUL_ORGANIZATION_ID`,
+      `HARNESS_DATA_BUCKET`, and only to reuse a space: `CONTENTFUL_SPACE_ID`, `CONTENTFUL_ENVIRONMENT`,
+      `CONTENTFUL_DELIVERY_TOKEN`, `CONTENTFUL_PREVIEW_TOKEN`.
+   No space ID is the normal case: the environment phase (3) creates one for the brand.
 2. **Preflight** (it never prints secrets):
    ```bash
    node $HARNESS/bin/preflight.mjs --brief <file-if-any> --target <dir-if-known> --json
@@ -23,16 +25,15 @@ description: Demo MK I phase 1. Collect the build inputs (brand, domain, overvie
 3. **Ask for what's missing**, all in one go, using `$HARNESS/questions/intake.md`. Never ask for a token's value in
    chat: ask the user to set the environment variable, and re-run preflight when they say it's set.
    - Unattended run (`HARNESS_UNATTENDED=1`, or nobody is answering) and a required input is missing: stop and
-     report exactly which inputs are missing. Don't guess a space ID.
-   - Personalization app not installed: ask the user to install **Contentful Personalization** on the space (it's an
-     app install, and the harness doesn't do it). Unattended: block.
+     report exactly which inputs are missing. Don't guess a space ID or an organization.
+   - The Personalization app, the API key and the data bucket are the environment phase's job. Don't ask about them.
 4. **Write the brief** to `$DEMO/brief.md` in the template's format. Use the brief file's sections verbatim, the
    prompt's details merged in, and the harness comment block filled in (slug, space/env, target, versions).
    **No secrets in `brief.md`.**
 5. **State:** write `$DEMO/.harness.json`:
    ```json
    { "harness": "demo-mk1@<version>", "framework": "aces@<version>", "brand": "…", "slug": "…",
-     "space": "…", "environment": "…", "deploy": "none", "attended": true, "phases": { "intake": "done" } }
+     "space": "<id or null>", "environment": "master", "deploy": "none", "attended": true, "phases": { "intake": "done" } }
    ```
 
 ## Exit check

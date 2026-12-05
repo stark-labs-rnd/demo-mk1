@@ -1,0 +1,232 @@
+#!/usr/bin/env node
+/**
+ * Environment phase: get a Contentful space ready for the demo, using only the management token.
+ *
+ *   node bin/environment.mjs --target <dir> --brand "<Brand>" [--create] [--space <id>] [--org <id>]
+ *                            [--environment master] [--data-bucket development] [--space-name "<name>"]
+ *                            [--rebucket] [--json]
+ *
+ *   1. Space: uses --space / CONTENTFUL_SPACE_ID / .harness.json. Otherwise it creates "<Brand> Demo" in the
+ *      organization (--org / CONTENTFUL_ORGANIZATION_ID, or the token's only organization). It only creates
+ *      with --create; without it, it reports what it would create and exits 3.
+ *   2. API key "<Brand> demo (MK I)": the Delivery and Preview tokens the scaffold uses.
+ *   3. Contentful Personalization app: installed (this accepts the Marketplace terms for the app).
+ *   4. Data bucket: the space environment is connected to it (default "development").
+ *   5. Personalization content types (nt_mergetag, nt_audience, nt_experience): created if the app didn't.
+ *
+ * Idempotent: re-running checks each step and changes only what's missing. Writes the non-secret results to
+ * <target>/.harness.json (space, environment, organization, apiKeyId, dataBucket). Never prints tokens.
+ * Exit codes: 0 ready · 1 error · 2 needs an input (see `needs`) · 3 approval needed to create the space.
+ */
+import fs from "node:fs";
+import path from "node:path";
+
+import {
+  args, cma, fail, HARNESS, ok, p13n, PERSONALIZATION, PERSONALIZATION_APP_ID, personalizationInstalled,
+  personalizationToken, readState, step, warn, writeState,
+} from "./lib/common.mjs";
+
+const a = args();
+const target = path.resolve(a.target || a._[0] || process.env.HARNESS_TARGET_DIR || ".");
+const state = readState(target) ?? {};
+const brand = a.brand || state.brand;
+const token = process.env.CONTENTFUL_MANAGEMENT_TOKEN;
+const quiet = Boolean(a.json);
+const say = (fn) => (m) => quiet || fn(m);
+const [OK, WARN, STEP] = [say(ok), say(warn), say(step)];
+
+const result = { target, space: null, environment: null, organization: null, created: [], needs: [] };
+const finish = (code, extra = {}) => {
+  Object.assign(result, extra);
+  if (quiet) console.log(JSON.stringify(result, null, 2));
+  else if (code !== 0) for (const n of result.needs) fail(n);
+  process.exit(code);
+};
+
+if (!token) finish(2, { needs: ["CONTENTFUL_MANAGEMENT_TOKEN is not set"] });
+if (!brand) finish(2, { needs: ["--brand is required"] });
+
+const environment = a.environment || state.environment || process.env.CONTENTFUL_ENVIRONMENT || "master";
+const bucketWanted = String(a["data-bucket"] || process.env.HARNESS_DATA_BUCKET || state.dataBucket || "development");
+let space = a.space || state.space || process.env.CONTENTFUL_SPACE_ID; // the run's own space wins over the environment
+let org = a.org || state.organization || process.env.CONTENTFUL_ORGANIZATION_ID;
+fs.mkdirSync(target, { recursive: true });
+
+/* ------------------------------------------------------------------ space */
+STEP("Space");
+if (space) {
+  const s = await cma(token, "GET", `/spaces/${space}`);
+  org = s.sys.organization.sys.id;
+  OK(`Using space "${s.name}" (${space})`);
+} else {
+  if (!org) {
+    const orgs = (await cma(token, "GET", "/organizations?limit=100")).items;
+    if (orgs.length === 1) org = orgs[0].sys.id;
+    else
+      finish(2, {
+        needs: ["organizationId: the token can see several organizations; set CONTENTFUL_ORGANIZATION_ID or pass --org"],
+        organizations: orgs.map((o) => ({ id: o.sys.id, name: o.name })),
+      });
+  }
+  const name = a["space-name"] || `${brand} Demo`;
+  const existing = (await cma(token, "GET", "/spaces?limit=1000")).items.find(
+    (s) => s.name === name && s.sys.organization?.sys.id === org,
+  );
+  if (existing)
+    finish(2, {
+      needs: [`A space named "${name}" already exists (${existing.sys.id}). Use it with --space ${existing.sys.id}, or pick another --space-name`],
+    });
+  if (!a.create) finish(3, { wouldCreate: { name, organization: org, environment }, needs: [`approval to create the space "${name}" (re-run with --create)`] });
+
+  const created = await cma(token, "POST", "/spaces", { name, defaultLocale: "en-US" }, { "X-Contentful-Organization": org });
+  space = created.sys.id;
+  result.created.push("space");
+  writeState(target, { brand, space, organization: org, environment, spaceCreatedByHarness: true });
+  OK(`Created space "${name}" (${space})`);
+}
+result.space = space;
+result.organization = org;
+
+/* ------------------------------------------------------------ environment */
+let env;
+for (let i = 0; i < 30; i++) {
+  try {
+    env = await cma(token, "GET", `/spaces/${space}/environments/${environment}`);
+  } catch (e) {
+    if (e.status !== 404 || !result.created.includes("space")) {
+      if (e.status === 404) finish(2, { needs: [`environment "${environment}" doesn't exist in ${space} (the harness never creates environments)`] });
+      throw e;
+    }
+  }
+  if (env?.sys.status?.sys.id === "ready") break;
+  await new Promise((r) => setTimeout(r, 2000));
+}
+if (env?.sys.status?.sys.id !== "ready") throw new Error(`environment "${environment}" isn't ready yet; re-run in a minute`);
+const envId = env.sys.aliasedEnvironment?.sys.id ?? environment; // the real id when `master` is an alias
+result.environment = environment;
+OK(`Environment ${environment}${envId !== environment ? ` (alias of ${envId})` : ""} is ready`);
+
+/* ---------------------------------------------------------------- API key */
+STEP("API key");
+const keyName = `${brand} demo (MK I)`;
+const envLink = { sys: { type: "Link", linkType: "Environment", id: environment } };
+const keys = (await cma(token, "GET", `/spaces/${space}/api_keys?limit=100`)).items;
+let key = keys.find((k) => k.sys.id === state.apiKeyId) ?? keys.find((k) => k.name === keyName);
+if (!key) {
+  key = await cma(token, "POST", `/spaces/${space}/api_keys`, {
+    name: keyName,
+    description: "Created by the Demo MK I harness for the demo site.",
+    environments: [envLink],
+  });
+  result.created.push("apiKey");
+  OK(`Created API key "${keyName}" (Delivery + Preview)`);
+} else {
+  if (!key.environments.some((e) => e.sys.id === environment)) {
+    key = await cma(token, "PUT", `/spaces/${space}/api_keys/${key.sys.id}`, {
+      name: key.name,
+      description: key.description,
+      environments: [...key.environments, envLink],
+    }, { "X-Contentful-Version": String(key.sys.version) });
+  }
+  OK(`Using API key "${key.name}"`);
+}
+result.apiKeyId = key.sys.id;
+writeState(target, { brand, space, organization: org, environment, apiKeyId: key.sys.id });
+
+/* -------------------------------------------------- Personalization app */
+STEP("Contentful Personalization");
+if (await personalizationInstalled(token, space, environment)) OK("App installed");
+else {
+  await cma(
+    token,
+    "PUT",
+    `/spaces/${space}/environments/${environment}/app_installations/${PERSONALIZATION_APP_ID}`,
+    { parameters: {} },
+    { "X-Contentful-Marketplace": PERSONALIZATION.marketplaceTerms },
+  );
+  result.created.push("personalizationApp");
+  OK("Installed the Contentful Personalization app");
+}
+
+/* ------------------------------------------------------------ data bucket */
+let nt;
+for (let i = 0; !nt; i++) {
+  try {
+    nt = await personalizationToken(token, space, environment, org);
+  } catch (e) {
+    if (i >= 4) throw e; // a fresh install can take a few seconds to accept signed requests
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+}
+const buckets = (await p13n(nt, "GET", `${PERSONALIZATION.management}/v1/organizations/${org}/data_buckets`)) ?? [];
+const bucket = buckets.find((b) => b.slug === bucketWanted || b.name.toLowerCase() === bucketWanted.toLowerCase());
+if (!bucket)
+  finish(2, { needs: [`data bucket "${bucketWanted}" not found; available: ${buckets.map((b) => b.slug).join(", ") || "none"}`] });
+
+const connections = `${PERSONALIZATION.integration}/v2/organizations/${org}/connections`;
+const conn = ((await p13n(nt, "GET", `${connections}?spaceId=${space}&environmentId=${envId}`)) ?? [])[0] ?? null;
+if (!conn) {
+  const made = await p13n(nt, "POST", connections, {
+    spaceId: space,
+    environmentId: envId,
+    ...(envId !== environment ? { environmentAlias: environment } : {}),
+    dataBucket: bucket.slug,
+  });
+  result.created.push("connection");
+  result.connectionId = made?.id;
+  OK(`Connected ${space}/${environment} to the "${bucket.name}" data bucket`);
+} else if (conn.dataBucket === bucket.slug) {
+  result.connectionId = conn.id;
+  OK(`Data bucket: ${bucket.name}`);
+} else if (a.rebucket) {
+  await p13n(nt, "PATCH", `${connections}/${conn.id}`, { dataBucket: bucket.slug });
+  result.connectionId = conn.id;
+  OK(`Moved the connection from "${conn.dataBucket}" to "${bucket.name}"`);
+} else {
+  result.connectionId = conn.id;
+  WARN(`Already connected to data bucket "${conn.dataBucket}" (not "${bucket.slug}"); kept. Pass --rebucket to move it`);
+}
+result.dataBucket = conn && !a.rebucket ? conn.dataBucket : bucket.slug;
+
+/* ------------------------------------------- Personalization content types */
+const defs = JSON.parse(fs.readFileSync(path.join(HARNESS, "bin/lib/personalization-types.json"), "utf8"));
+const base = `/spaces/${space}/environments/${environment}/content_types`;
+const present = async () =>
+  new Set((await cma(token, "GET", `${base}?limit=1000`)).items.filter((c) => c.sys.publishedVersion).map((c) => c.sys.id));
+let have = await present();
+for (let i = 0; i < 5 && !defs.contentTypes.every((d) => have.has(d.sys.id)); i++) {
+  await new Promise((r) => setTimeout(r, 3000)); // the app may create them itself; give it a moment
+  have = await present();
+}
+for (const def of defs.contentTypes) {
+  const id = def.sys.id;
+  if (have.has(id)) continue;
+  let ct;
+  try {
+    ct = await cma(token, "GET", `${base}/${id}`); // exists as a draft
+  } catch (e) {
+    if (e.status !== 404) throw e;
+    ct = await cma(token, "PUT", `${base}/${id}`, { name: def.name, description: def.description, displayField: def.displayField, fields: def.fields });
+  }
+  ct = await cma(token, "PUT", `${base}/${id}/published`, undefined, { "X-Contentful-Version": String(ct.sys.version) });
+  const ei = await cma(token, "GET", `${base}/${id}/editor_interface`);
+  const want = defs.editorInterfaces[id] ?? {};
+  await cma(token, "PUT", `${base}/${id}/editor_interface`, Object.fromEntries(Object.entries(want).filter(([, v]) => v !== undefined)), {
+    "X-Contentful-Version": String(ei.sys.version),
+  });
+  result.created.push(id);
+  OK(`Created ${id} (${def.name})`);
+}
+if (defs.contentTypes.every((d) => have.has(d.sys.id))) OK("Personalization content types present");
+
+writeState(target, {
+  brand,
+  space,
+  organization: org,
+  environment,
+  apiKeyId: key.sys.id,
+  dataBucket: result.dataBucket,
+});
+STEP("Environment ready");
+OK(`space ${space} · env ${environment} · data bucket ${result.dataBucket} · API key ${key.sys.id}`);
+finish(0, { ready: true });

@@ -1,9 +1,9 @@
 ---
 name: demo-components
-description: Demo MK I phase 6. Make the components in PLAN.md - customize ACES components first (restyle, add fields/variants such as a brand hero), and only then add new ones with `aces component add`, keeping Live Preview and Optimization working.
+description: Demo MK I phase 7. Make the components in PLAN.md - customize ACES components first (restyle, add fields/variants such as a brand hero), and only then add new ones with `aces component add`, keeping Live Preview and Optimization working.
 ---
 
-# Phase 6: Components
+# Phase 7: Components
 
 `$HARNESS` = `<this skill dir>/../..`. Rules: `$HARNESS/rules/aces.md`. Conventions: `$DEMO/AGENTS.md`.
 

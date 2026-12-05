@@ -1,9 +1,9 @@
 ---
 name: demo-optimization
-description: Demo MK I phase 9. Build the Contentful Optimization scenarios from demo/scenario.json - persona trait (fake login + fake users if the brand has a login), high-intent page view, outbound UTM campaign with fake social and email click-throughs, and an A/B test on the bottom-of-home CTA banner - seed audiences/variants/experiences and verify each trigger.
+description: Demo MK I phase 10. Build the Contentful Optimization scenarios from demo/scenario.json - persona trait (fake login + fake users if the brand has a login), high-intent page view, outbound UTM campaign with fake social and email click-throughs, and an A/B test on the bottom-of-home CTA banner - seed audiences/variants/experiences and verify each trigger.
 ---
 
-# Phase 9: Optimization
+# Phase 10: Optimization
 
 `$HARNESS` = `<this skill dir>/../..`. Rules: `$HARNESS/rules/optimization.md` (read it fully: rule shapes,
 priority, persona login).

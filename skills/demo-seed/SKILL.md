@@ -1,9 +1,9 @@
 ---
 name: demo-seed
-description: Demo MK I phase 8. Seed the Contentful space with the demo content from research - assets uploaded as bytes, the Apps entry (logo, nav, footer), Home and every planned page, custom-type entries, segment-aligned content, and the authoring-story entries - with idempotent scripts/demo/seed-content.mjs.
+description: Demo MK I phase 9. Seed the Contentful space with the demo content from research - assets uploaded as bytes, the Apps entry (logo, nav, footer), Home and every planned page, custom-type entries, segment-aligned content, and the authoring-story entries - with idempotent scripts/demo/seed-content.mjs.
 ---
 
-# Phase 8: Seed content
+# Phase 9: Seed content
 
 `$HARNESS` = `<this skill dir>/../..`. Rules: `$HARNESS/rules/content.md`.
 
