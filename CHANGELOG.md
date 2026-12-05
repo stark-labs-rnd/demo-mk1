@@ -2,6 +2,9 @@
 
 ## 0.2.0
 
+- **`/command-center`** in every demo (template route + Demo panel link): the presenter's home base with each
+  scenario's trigger, UTM links and expected headline, the fake channels, personas with sign-in, pages, Contentful deep
+  links (stable ids, same as the seed scripts) and environments. Extra links: `scenario.json` → `commandCenter.links`.
 - **Deployment option** (`bin/deploy.mjs`, `demo-mk1 deploy`): after the QA gate, push to a GitHub repo
   `<owner>/<brand>-<project>` (private by default) and/or deploy to Vercel (project `<brand>-<project>`, Next.js,
   production). Credentials from `gh`/`vercel` logins or `GH_TOKEN`/`VERCEL_TOKEN`; owner, team and exposure are

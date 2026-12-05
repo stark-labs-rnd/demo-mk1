@@ -69,6 +69,10 @@ export const DemoPanel = () => {
             </div>
           )}
 
+          <a href="/command-center" className="mb-3 block font-semibold underline">
+            Command center →
+          </a>
+
           <div className="flex gap-2">
             {who && (
               <button type="button" disabled={busy} className="border-border rounded border px-3 py-1" onClick={run(() => resetVisitor("/"))}>

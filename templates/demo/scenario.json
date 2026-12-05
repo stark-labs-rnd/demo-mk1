@@ -6,9 +6,18 @@
     "hero": "hero:home",
     "ctaBanner": "banner:home-cta"
   },
-  "experienceOrder": ["persona", "outbound", "intent"],
+  "experienceOrder": [
+    "persona",
+    "outbound",
+    "intent"
+  ],
   "mergeTags": [
-    { "key": "first-name", "name": "Visitor First Name", "id": "traits.firstName", "fallback": "there" }
+    {
+      "key": "first-name",
+      "name": "Visitor First Name",
+      "id": "traits.firstName",
+      "fallback": "there"
+    }
   ],
   "personas": [
     {
@@ -18,7 +27,10 @@
       "title": "{{e.g. Gold member · Chicago}}",
       "avatar": "/demo/avatars/{{persona-key}}.svg",
       "overview": "{{One line the presenter reads: who they are, why the site changes for them}}",
-      "traits": { "firstName": "{{First}}", "{{traitKey}}": "{{traitValue}}" }
+      "traits": {
+        "firstName": "{{First}}",
+        "{{traitKey}}": "{{traitValue}}"
+      }
     }
   ],
   "scenarios": [
@@ -30,9 +42,15 @@
       "audience": {
         "name": "{{e.g. Gold Members}}",
         "description": "{{Trait {{traitKey}} = {{traitValue}}, set at login}}",
-        "trait": { "key": "{{traitKey}}", "value": "{{traitValue}}" }
+        "trait": {
+          "key": "{{traitKey}}",
+          "value": "{{traitValue}}"
+        }
       },
-      "trigger": { "how": "Log in as {{First}}", "url": "/login" },
+      "trigger": {
+        "how": "Log in as {{First}}",
+        "url": "/login"
+      },
       "variants": {
         "hero": {
           "experienceName": "Home Hero | {{Persona audience}}",
@@ -40,14 +58,23 @@
             "internalTitle": "Hero | Home | {{Persona audience}}",
             "headline": "{{Variant headline}}",
             "subhead": "{{Variant subhead}}",
-            "image": { "$entry": "image:hero-home" },
-            "buttons": { "$entries": ["button:home-hero-cta"] },
+            "image": {
+              "$entry": "image:hero-home"
+            },
+            "buttons": {
+              "$entries": [
+                "button:home-hero-cta"
+              ]
+            },
             "fullOverlay": false,
             "slim": false
           }
         }
       },
-      "expect": { "path": "/", "text": "{{Variant headline}}" }
+      "expect": {
+        "path": "/",
+        "text": "{{Variant headline}}"
+      }
     },
     {
       "key": "intent",
@@ -56,9 +83,16 @@
       "audience": {
         "name": "{{Category}} Interest",
         "description": "Viewed a {{category}} page at least once.",
-        "path": { "operator": "contains", "value": "/{{category}}", "count": 1 }
+        "path": {
+          "operator": "contains",
+          "value": "/{{category}}",
+          "count": 1
+        }
       },
-      "trigger": { "how": "Open {{Category}}, then go back to Home", "url": "/{{category}}" },
+      "trigger": {
+        "how": "Open {{Category}}, then go back to Home",
+        "url": "/{{category}}"
+      },
       "variants": {
         "hero": {
           "experienceName": "Home Hero | {{Category}} Interest",
@@ -66,13 +100,18 @@
             "internalTitle": "Hero | Home | {{Category}} Interest",
             "headline": "{{Headline pointing back to the category}}",
             "subhead": "{{…}}",
-            "image": { "$entry": "image:hero-home" },
+            "image": {
+              "$entry": "image:hero-home"
+            },
             "fullOverlay": false,
             "slim": false
           }
         }
       },
-      "expect": { "path": "/", "text": "{{Headline pointing back to the category}}" }
+      "expect": {
+        "path": "/",
+        "text": "{{Headline pointing back to the category}}"
+      }
     },
     {
       "key": "outbound",
@@ -87,7 +126,10 @@
         "social": "/?utm_source=instagram&utm_medium=paid_social&utm_campaign={{campaign-slug}}",
         "email": "/?utm_source=newsletter&utm_medium=email&utm_campaign={{campaign-slug}}"
       },
-      "trigger": { "how": "Social tab → tap the sponsored post (or Email tab → CTA)", "url": "/demo/social.html" },
+      "trigger": {
+        "how": "Social tab → tap the sponsored post (or Email tab → CTA)",
+        "url": "/demo/social.html"
+      },
       "variants": {
         "hero": {
           "experienceName": "Home Hero | {{Campaign}} Campaign",
@@ -95,13 +137,18 @@
             "internalTitle": "Hero | Home | {{Campaign}} Campaign",
             "headline": "{{Campaign headline, same creative as the ad}}",
             "subhead": "{{…}}",
-            "image": { "$entry": "image:hero-home" },
+            "image": {
+              "$entry": "image:hero-home"
+            },
             "fullOverlay": false,
             "slim": false
           }
         }
       },
-      "expect": { "path": "/?utm_source=instagram&utm_medium=paid_social&utm_campaign={{campaign-slug}}", "text": "{{Campaign headline, same creative as the ad}}" }
+      "expect": {
+        "path": "/?utm_source=instagram&utm_medium=paid_social&utm_campaign={{campaign-slug}}",
+        "text": "{{Campaign headline, same creative as the ad}}"
+      }
     },
     {
       "key": "abtest",
@@ -114,27 +161,61 @@
           "fields": {
             "internalTitle": "Banner | Home | CTA (A/B: Learn more)",
             "headline": "{{Learn-more headline}}",
-            "bodyCopy": { "$rich": "{{One line}}" },
-            "buttons": { "$entries": ["button:home-cta-learn"] },
-            "media": { "$entry": "image:cta-home" },
+            "bodyCopy": {
+              "$rich": "{{One line}}"
+            },
+            "buttons": {
+              "$entries": [
+                "button:home-cta-learn"
+              ]
+            },
+            "media": {
+              "$entry": "image:cta-home"
+            },
             "mediaAlignment": "Right",
             "theme": "Primary"
           }
         }
       },
-      "expectAny": { "path": "/", "texts": ["Contact us", "Learn more"] }
+      "expectAny": {
+        "path": "/",
+        "texts": [
+          "Contact us",
+          "Learn more"
+        ]
+      }
     }
   ],
   "authoring": {
     "editTarget": {
       "entry": "hero:home",
-      "fields": { "headline": "{{baseline headline, exactly as seeded}}" },
-      "demoEdit": { "field": "headline", "to": "{{what the presenter types}}" }
+      "fields": {
+        "headline": "{{baseline headline, exactly as seeded}}"
+      },
+      "demoEdit": {
+        "field": "headline",
+        "to": "{{what the presenter types}}"
+      }
     },
     "draft": {
       "entry": "lockup:build-it-live",
-      "fields": { "internalTitle": "Lockup | Home | Build it live (draft)", "media": { "$entry": "image:hero-home" }, "mediaSize": "Default", "mediaAlignment": "Left", "mediaBleed": false },
-      "removeFrom": { "entry": "page:home", "field": "pageBody" }
+      "fields": {
+        "internalTitle": "Lockup | Home | Build it live (draft)",
+        "media": {
+          "$entry": "image:hero-home"
+        },
+        "mediaSize": "Default",
+        "mediaAlignment": "Left",
+        "mediaBleed": false
+      },
+      "removeFrom": {
+        "entry": "page:home",
+        "field": "pageBody"
+      }
     }
+  },
+  "commandCenter": {
+    "$comment": "Extra links for /command-center (e.g. a mock API). Site paths start with /.",
+    "links": []
   }
 }

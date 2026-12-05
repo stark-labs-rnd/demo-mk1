@@ -24,6 +24,11 @@ In the target folder, a git repo containing:
   3. **Outbound:** fake social post and email click-throughs with `utm_campaign` swap the Home hero.
   4. **A/B test:** the bottom-of-Home CTA banner, for all visitors.
 - A **Demo panel**: Reset visitor, current persona, and segment shortcuts.
+- **`/command-center`**: the presenter's home base. Every scenario with its trigger, UTM links and expected
+  headline, the fake social post and email, personas with sign-in buttons, every page, Contentful deep links
+  (audiences, experiences, variants, baselines, the authoring entries) and the local/live/repo URLs. Built from
+  `demo/scenario.json`, `.harness.json` and `qa/pages.json`, so it stays current; extra links go in
+  `scenario.json` → `commandCenter.links`.
 - `DEMO.md`: a short, actions-only run sheet. `scripts/demo/reset.mjs` resets everything between runs.
 - `qa/`: Playwright specs and the last gate report.
 

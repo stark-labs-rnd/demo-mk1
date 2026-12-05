@@ -9,16 +9,19 @@ description: Demo MK I phase 12. Finish the demo - write the actions-only DEMO.m
 
 ## Steps
 
-1. **DEMO.md: actions only.** Every step is a click, a URL or a command, with no talk track and no paragraphs. Fill
+1. **Command center:** `/command-center` lists every link the presenter needs. Add demo-specific ones (mock APIs,
+   pages that show the custom content types) to `demo/scenario.json` → `commandCenter.links`, and check that every
+   link on the page returns 200.
+2. **DEMO.md: actions only.** Every step is a click, a URL or a command, with no talk track and no paragraphs. Fill
    it from `scenario.json` and `PLAN.md`: prep, tabs, the run (tour → Live Preview edit → build it live → persona
    → intent → outbound → A/B → show the setup), reset, personas table, gotchas. About one screen long.
-2. **Walk it:** run `pnpm demo:reset`, then follow `DEMO.md` top to bottom against the running site (browser tools or
+3. **Walk it:** run `pnpm demo:reset`, then follow `DEMO.md` top to bottom against the running site (browser tools or
    Playwright). Fix any step that doesn't work exactly as written. Run reset again at the end and confirm the
    site is back to its baseline.
-3. **FINDINGS.md:** list every framework workaround (`grep -rn "FINDINGS:" src`) and every harness gap you hit.
-4. **README:** add a short "Demo" section at the top of the demo's `README.md` that points to `DEMO.md`.
-5. **Commit** `demo(handoff): run sheet + reset`. Pushing is part of the deploy step.
-6. **Deploy**, if `brief.md` → Deployment (or `HARNESS_DEPLOY`) isn't `none`. Only after the gate passed:
+4. **FINDINGS.md:** list every framework workaround (`grep -rn "FINDINGS:" src`) and every harness gap you hit.
+5. **README:** add a short "Demo" section at the top of the demo's `README.md` that points to `DEMO.md`.
+6. **Commit** `demo(handoff): run sheet + reset`. Pushing is part of the deploy step.
+7. **Deploy**, if `brief.md` → Deployment (or `HARNESS_DEPLOY`) isn't `none`. Only after the gate passed:
    ```bash
    node $HARNESS/bin/deploy.mjs --target $DEMO [--git] [--vercel] [--owner <github owner>] [--scope <vercel team>]
    ```
@@ -37,7 +40,7 @@ description: Demo MK I phase 12. Finish the demo - write the actions-only DEMO.m
      "Production (Vercel)" points the same content types at the production domain. Both are kept in sync on every
      deploy; editors pick one in the entry sidebar.
    - Add the production URL and the repo to `DEMO.md` (Setup), then commit.
-7. **Report** to the user, short:
+8. **Report** to the user, short:
    - the local URL and port
    - the scenarios and how to trigger them
    - what's blocked or worth knowing (findings)

@@ -7,6 +7,7 @@
 - Personalization app installed on the space
 
 ## Prep (before every run)
+- Home base: http://localhost:{{port}}/command-center (every trigger, UTM link, persona and Contentful shortcut)
 1. `node --env-file=.env.local scripts/demo/reset.mjs`
 2. `pnpm dev` → http://localhost:{{port}}
 3. Demo panel (bottom-right) → **Reset visitor**
