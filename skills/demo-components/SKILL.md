@@ -10,12 +10,12 @@ description: Demo MK I phase 7. Make the components in PLAN.md - customize ACES 
 
 ## For each row in PLAN.md → Components
 
-- **Restyle:** skin CSS only (already done in theme), plus any markup tweaks in `render.tsx`.
+- **Restyle:** skin CSS only (already done in theme), plus any markup tweaks in `ui.tsx`.
 - **Extend** (the common case: "make the ACES hero look like their hero"):
   1. Add the fields to `scripts/demo/setup-models.mjs` (`upsertType("hero", { fields: [...] })`) and run
      `pnpm demo:models`.
   2. Add them to the component's GraphQL fragment in `services.ts`.
-  3. Render them in `render.tsx`, including `ContentfulLivePreview.getProps({ entryId, fieldId, locale })` on each
+  3. Render them in `ui.tsx`, including `ContentfulLivePreview.getProps({ entryId, fieldId, locale })` on each
      editable element.
   4. Run `pnpm exec aces models export`.
 - **Server first:** every render stays a server component (no `"use client"`; `rules/implementation.md` § 3).
@@ -24,7 +24,10 @@ description: Demo MK I phase 7. Make the components in PLAN.md - customize ACES 
   ```bash
   pnpm exec aces component add "<Name>" --description "<one line>" [--optimization|--no-optimization]
   ```
-  Then fill in `services.ts`, `render.tsx` and `skeleton.tsx`, and add fields through `setup-models.mjs`. Optimize it
+  It writes `index.tsx` (the `Cf<Name>` entry point; don't edit), `server.tsx`, `client.tsx`, `ui.tsx`, `services.ts`
+  and `skeleton.tsx`. Fill in `services.ts`, `ui.tsx` and `skeleton.tsx`, and add fields through `setup-models.mjs`.
+  **Remove the `"use client"` the scaffold puts on `ui.tsx`** unless the component itself is interactive (the gate's
+  `rsc` check fails otherwise; `rules/implementation.md` § 3). Optimize it
   if a scenario uses it as a baseline.
 
 **Dynamic Tags:** if a scenario uses one (for example "Hi {{first name}}" in the persona hero), the hero needs a

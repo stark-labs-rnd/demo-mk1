@@ -77,13 +77,13 @@ const clientCheck = () => {
       framework++;
       continue;
     }
-    if (NEEDS_CLIENT.test(text) || /\/\/ client: /.test(text) || /(^|\/)(client|preview)\.tsx?$/.test(rel)) continue;
+    if (NEEDS_CLIENT.test(text) || /\/\/ client: /.test(text) || /(^|\/)(client|preview|ui-client)\.tsx?$/.test(rel)) continue;
     offenders.push(rel);
   }
   const passed = offenders.length === 0;
   const tail = passed
     ? `No unnecessary client components (${framework} framework file(s) from the scaffold not checked).`
-    : `"use client" without hooks, handlers or browser APIs (make them server components, or mark // client: <reason>):\n${offenders.map((o) => `  ${o}`).join("\n")}`;
+    : `"use client" without hooks, handlers or browser APIs (make them server components, or mark // client: <reason>; a cf ui.tsx from `aces component add` starts with "use client": remove it):\n${offenders.map((o) => `  ${o}`).join("\n")}`;
   results.push({ key: "rsc", passed, seconds: Math.round((Date.now() - t) / 1000), tail });
   (passed ? ok : fail)(`rsc ${passed ? "passed" : "FAILED"}`);
   if (!passed) console.log(tail);

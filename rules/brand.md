@@ -14,7 +14,7 @@ color, type, density, button shapes, imagery and header layout. Don't clone pixe
 3. **Surfaces:** put `data-surface` on bands that differ (dark promo strips, accent sections).
 4. **Skin CSS:** the template is Unstyled, so write the brand's look in `src/styles/custom/*.css` against
    `[data-slot]` / `[data-variant]` hooks. One file per component (`button.css`, `hero.css`, `header.css`…).
-5. **Markup:** a component's `render.tsx` changes only when its layout really differs (for example, a hero with a
+5. **Markup:** a cf component's `ui.tsx` changes only when its layout really differs (for example, a hero with a
    search box or a split layout).
 6. **Chrome:** if the brand's header or footer layout differs, pass `render` to `HeaderServer` / `FooterServer`
    (`src/app/layout.tsx`), using Apps entry data.

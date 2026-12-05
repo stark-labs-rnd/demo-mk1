@@ -2,6 +2,11 @@
 
 ## 0.2.0
 
+- **ACES 1.4.0.** Framework pin `create-aces-app@1.4.0`. Rules and skills use the 1.4 cf layout: `index.tsx` (the
+  `Cf<Name>` entry point with `render` = server | client | ui | skeleton), `server.tsx`, `client.tsx`, `ui.tsx` (was
+  `render.tsx`), `services.ts`, `skeleton.tsx`. The harness removes the `"use client"` the scaffold puts on `ui.tsx`
+  (the gate's `rsc` check says so), and views render data they already have with `render="ui"`. Features keep ACES's
+  `index.tsx` / `render.tsx` layout.
 - **Implementation rules** (`rules/implementation.md`): folder structure (route files only in `src/app`; components
   and views in `src/libs/cf` or `src/libs/features/lib/<feature>/<part>/`), building a new feature, server vs static
   vs client components and when, data fetching by context, performance and clean code. The harness decides wherever

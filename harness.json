@@ -7,7 +7,7 @@
   "framework": {
     "name": "aces",
     "package": "create-aces-app",
-    "version": "1.2.2",
+    "version": "1.4.0",
     "template": "marketing-website",
     "skin": "none",
     "optimization": true,

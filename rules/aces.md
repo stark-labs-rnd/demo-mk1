@@ -16,10 +16,10 @@ framework's APIs and conventions. Read it after scaffolding. This file adds the 
 1. **Reuse as is.** Hero, Banner, Lockup, Grid, Rich Text Section, Accordions, Testimonials, Quote, Image,
    Video, Header and Code Embed cover most marketing pages.
 2. **Restyle:** tokens, then `data-surface`, then skin CSS (`src/styles/skin/` or `aces skin eject`), then the
-   component's `render.tsx`. Keep `services.ts`, `index.tsx` and `client.tsx` intact.
+   component's `ui.tsx`. Keep `index.tsx`, `server.tsx`, `client.tsx` and `services.ts` intact.
 3. **Extend:** add fields or a variant option to an existing ACES component. Example: a `variant` select on Hero
-   (`"Split" | "Full Bleed" | "Search"`) that `render.tsx` switches on. Add the field to the content type
-   (`scripts/demo/setup-models.mjs`), the GraphQL fragment (`services.ts`) and `render.tsx`, then run
+   (`"Split" | "Full Bleed" | "Search"`) that `ui.tsx` switches on. Add the field to the content type
+   (`scripts/demo/setup-models.mjs`), the GraphQL fragment (`services.ts`) and `ui.tsx`, then run
    `pnpm exec aces models export`.
 4. **New component:** only for content ACES has no shape for (a store locator, a size-guide card grid, a
    pricing table). Use `pnpm exec aces component add "<Name>" --description "…" --optimization|--no-optimization`,
