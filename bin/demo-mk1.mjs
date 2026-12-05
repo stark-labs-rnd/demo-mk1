@@ -1,4 +1,3 @@
-    deployExposure: brief.deployExposure || env.HARNESS_DEPLOY_EXPOSURE || "protected",
 #!/usr/bin/env node
 /**
  * demo-mk1: the Demo MK I command line. Starting a demo works the same from here and from an agent:
@@ -166,6 +165,7 @@ const cmdNew = async () => {
     domain,
     environment: env.CONTENTFUL_ENVIRONMENT || "master",
     deploy: a.deploy || brief.deployment || env.HARNESS_DEPLOY || "none",
+    deployExposure: brief.deployExposure || env.HARNESS_DEPLOY_EXPOSURE || "protected",
     ...(org ? { organization: org } : {}),
     attended: !unattended,
     phases: { ...(existing?.phases ?? {}) },
