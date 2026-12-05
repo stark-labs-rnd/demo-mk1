@@ -10,7 +10,8 @@ the pinned version in `harness.json`, and it never assumes anything about your m
 
 ## What a run produces
 
-A Contentful space for the brand ("<Brand> Demo", created with your OK, or one you give it), with an API key,
+A Contentful space named `<brand>-<project>` (for example `cubesmart-marketing-site`, `cubesmart-portal`; created with
+your OK, or an empty one you give it), with an API key,
 the Contentful Personalization app installed and the environment connected to the **Development** data bucket.
 
 In the target folder, a git repo containing:
@@ -51,21 +52,27 @@ The harness takes one brief (`templates/brief.md` shows the format) plus environ
 |---|---|---|
 | Brand name | `# <Brand>` heading | yes |
 | Brand domain | first URL in the brief | yes |
+| Project | `## Project` or `HARNESS_PROJECT` | no (`marketing-site`) |
 | Overview instructions | `## Overview` | no (steers research and build) |
 | Custom content types | `## Custom Content Types` | no |
 | Optimization instructions | `## Personalization/Optimization` | no (default playbook) |
 | Deployment | `## Deployment` or `HARNESS_DEPLOY` | no (`none`) |
-| Target folder | prompt or `HARNESS_TARGET_DIR` | yes |
+| Target folder | prompt or `HARNESS_TARGET_DIR` | no (`./<brand>-<project>`) |
 | Management token | `CONTENTFUL_MANAGEMENT_TOKEN` | yes |
 | Organization | `CONTENTFUL_ORGANIZATION_ID` | only to create a space when the token sees several orgs |
-| Existing space / environment | `CONTENTFUL_SPACE_ID`, `CONTENTFUL_ENVIRONMENT` | no (a new space is created) / `master` |
+| Existing space / environment | `CONTENTFUL_SPACE_ID`, `CONTENTFUL_ENVIRONMENT` | no (a new space is created; a given one must be empty) / `master` |
 | Data bucket | `HARNESS_DATA_BUCKET` | no (`development`) |
 | Delivery / Preview tokens | `CONTENTFUL_DELIVERY_TOKEN`, `CONTENTFUL_PREVIEW_TOKEN` | no (from the API key it creates) |
 
 The **environment** phase (after research) does the Contentful setup with the management token alone: it creates
 the space, an API key, installs Contentful Personalization (accepting its Marketplace terms) and connects the
 Development data bucket. Creating a space always needs approval: a yes in the session, or `HARNESS_ALLOW_SPACE_CREATE=1` for
-unattended runs. Given an existing space, it fills in only what's missing and never deletes anything.
+unattended runs.
+
+**One brand, many demos.** Each demo is named `<brand>-<project>`, and that one name is used for the space, the code
+folder, the ACES app id, the API key and the dev port. The harness **never builds into a space that already has
+models or content**: a given space must be empty, a taken space name stops the run (pick another project), and a
+demo folder only ever resumes its own recorded space.
 
 ## What a workspace provides
 

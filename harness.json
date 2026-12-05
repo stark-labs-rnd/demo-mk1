@@ -26,6 +26,13 @@
       "required": true,
       "brief": "first URL in the brief"
     },
+    "project": {
+      "required": false,
+      "brief": "## Project",
+      "env": "HARNESS_PROJECT",
+      "default": "marketing-site",
+      "note": "names the demo <brand>-<project>: its space, folder, app id and API key (one brand, many demos)"
+    },
     "overview": {
       "required": false,
       "brief": "## Overview"
@@ -51,14 +58,15 @@
       ]
     },
     "targetDir": {
-      "required": true,
+      "required": false,
       "arg": "target",
-      "env": "HARNESS_TARGET_DIR"
+      "env": "HARNESS_TARGET_DIR",
+      "default": "./<brand>-<project>"
     },
     "spaceId": {
       "required": false,
       "env": "CONTENTFUL_SPACE_ID",
-      "note": "absent: the environment phase creates \"<Brand> Demo\" (with approval)"
+      "note": "absent: the environment phase creates the space <brand>-<project> (with approval). Given: used only if it's empty"
     },
     "organizationId": {
       "required": false,

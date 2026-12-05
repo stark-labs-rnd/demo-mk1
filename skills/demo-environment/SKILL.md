@@ -1,6 +1,6 @@
 ---
 name: demo-environment
-description: Demo MK I phase 3. Make the Contentful side ready with the management token alone - create a new space for the brand (with approval) or use the given one, create the API key (space ID, Delivery and Preview tokens), install the Contentful Personalization app, connect the space environment to the Development data bucket, and make sure the Personalization content types exist.
+description: Demo MK I phase 3. Make the Contentful side ready with the management token alone - create a new space named <brand>-<project> (with approval), or use a given space only if it is empty, create the API key (space ID, Delivery and Preview tokens), install the Contentful Personalization app, connect the space environment to the Development data bucket, and make sure the Personalization content types exist.
 ---
 
 # Phase 3: Environment
@@ -11,7 +11,7 @@ description: Demo MK I phase 3. Make the Contentful side ready with the manageme
 
 1. **Dry run.** It changes nothing when a space would be created:
    ```bash
-   node $HARNESS/bin/environment.mjs --target $DEMO --brand "<Brand>" --json
+   node $HARNESS/bin/environment.mjs --target $DEMO --brand "<Brand>" --project <project> --json
    ```
    - Exit `0`: the space (given, or recorded in `.harness.json` by an earlier run) is ready. Go to step 3.
    - Exit `2`: an input is missing; `needs` says which. The usual one is `organizationId`, when the token can
@@ -19,17 +19,19 @@ description: Demo MK I phase 3. Make the Contentful side ready with the manageme
      Re-run with `--org <id>`.
    - Exit `3`: it would create a space. `wouldCreate` has the name and organization.
 2. **Approval to create.** Creating a space is a stop (`HARNESS.md`):
-   - **Attended:** ask once, in one question: *"Create the space "<Brand> Demo" in <org name>, install Contentful
+   - **Attended:** ask once, in one question: *"Create the space `<brand>-<project>` in <org name>, install Contentful
      Personalization (accepting its Marketplace terms) and connect it to the Development data bucket?"* On yes, re-run
-     with `--create`. Offer `--space-name` if they want another name.
+     with `--create`.
    - **Unattended:** add `--create` only if `HARNESS_ALLOW_SPACE_CREATE=1` is set. Otherwise it's blocked: write
      it under **Blocked** in `DEMO.md` and end the run (no later phase can work without a space).
    ```bash
-   node $HARNESS/bin/environment.mjs --target $DEMO --brand "<Brand>" --create
+   node $HARNESS/bin/environment.mjs --target $DEMO --brand "<Brand>" --project <project> --create
    ```
 3. **What it did** (each step is skipped when it's already in place, so re-running is safe):
-   - Space: created as "<Brand> Demo" (en-US), or the existing one used. It waits for `master` to be ready.
-   - API key "<Brand> demo (MK I)": its Delivery and Preview tokens are what the scaffold puts in `.env.local`.
+   - Space: created as `<brand>-<project>` (en-US), and it waits for `master` to be ready. A folder that already
+     recorded its space resumes it. A space given with `--space` / `CONTENTFUL_SPACE_ID` is used only if it holds
+     no content types, entries or assets (Personalization's `nt_*` types aside).
+   - API key `<brand>-<project> (Demo MK I)`: its Delivery and Preview tokens are what the scaffold puts in `.env.local`.
      Tokens are never printed or written by this phase.
    - Contentful Personalization app installed on the environment.
    - The environment connected to the **Development** data bucket (`--data-bucket <slug>` or `HARNESS_DATA_BUCKET`
@@ -37,7 +39,7 @@ description: Demo MK I phase 3. Make the Contentful side ready with the manageme
      moves it, but only with the user's OK, because it moves where that space's analytics go.
    - `nt_mergetag`, `nt_audience` and `nt_experience` content types, created from the harness's definitions if
      the app didn't create them.
-   - `.harness.json` gets `space`, `organization`, `environment`, `apiKeyId`, `dataBucket`.
+   - `.harness.json` gets `slug`, `project`, `space`, `organization`, `environment`, `apiKeyId`, `dataBucket`.
 4. Update `$DEMO/brief.md`'s harness block with the space id and environment (never tokens).
 
 ## Exit check
@@ -47,6 +49,9 @@ and creates nothing (`"created": []` with `--json`).
 
 ## If it fails
 
+- **Never overwrite a space.** Exit 2 because a space has content, a space with the demo name already exists, or the
+  folder belongs to another demo: don't work around it. Attended, ask for another project name (for example
+  `<project>-2`) or another folder. Unattended, write it under **Blocked**.
 - **Personalization token or data bucket errors (401/403):** the organization may lack a Personalization
   entitlement. Stop and report. Don't work around it.
 - **Space quota reached:** stop and report. Never delete a space to make room.

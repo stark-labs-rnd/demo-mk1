@@ -86,6 +86,7 @@ export const parseBrief = (text) => {
     const body = key ? sections[key].join("\n").trim() : "";
     return body.replace(/<!--[\s\S]*?-->/g, "").trim() || undefined;
   };
+  const project = pick(/^project/)?.split("\n").map((l) => l.replace(/^[-*\s]+/, "").trim()).find(Boolean);
   const deployment = pick(/deploy/)?.match(/none|vercel-preview|vercel-production|preview|production/i)?.[0]?.toLowerCase();
   return {
     brandName: title && !title.includes("{{") ? title : undefined,
@@ -93,6 +94,7 @@ export const parseBrief = (text) => {
     overview: pick(/overview/),
     customContentTypes: pick(/custom content/),
     optimization: pick(/personali[sz]ation|optimi[sz]ation/),
+    project: project && !project.includes("{{") ? project : undefined,
     deployment: deployment === "preview" ? "vercel-preview" : deployment === "production" ? "vercel-production" : deployment,
   };
 };
@@ -181,4 +183,25 @@ export const p13n = async (ntToken, method, url, body) => {
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`${method} ${url.replace(/\?.*/, "")} → ${res.status} ${json.message ?? ""}`);
   return json.data;
+};
+
+/* ------------------------------------------------------------- demo naming
+ * One brand has many demos, so a demo is named `<brand>-<project>`
+ * (cubesmart-marketing-site, cubesmart-portal…). The same name is used for
+ * the Contentful space, the code folder, the ACES app id and the API key.
+ */
+export const DEFAULT_PROJECT = manifest.inputs.project?.default ?? "marketing-site";
+export const demoName = (brand, project = DEFAULT_PROJECT) => {
+  const b = slugify(brand);
+  const p = slugify(project || DEFAULT_PROJECT);
+  return p === b || p.startsWith(`${b}-`) ? p : `${b}-${p}`;
+};
+
+/** What a space already holds (Personalization's own nt_* types don't count). */
+export const spaceContents = async (token, space, env) => {
+  const base = `/spaces/${space}/environments/${env}`;
+  const types = (await cma(token, "GET", `${base}/content_types?limit=1000`)).items.filter((c) => !c.sys.id.startsWith("nt_"));
+  const entries = (await cma(token, "GET", `${base}/entries?limit=0&sys.contentType.sys.id[nin]=nt_mergetag,nt_audience,nt_experience`)).total;
+  const assets = (await cma(token, "GET", `${base}/assets?limit=0`)).total;
+  return { contentTypes: types.length, entries, assets, empty: types.length === 0 && entries === 0 && assets === 0 };
 };

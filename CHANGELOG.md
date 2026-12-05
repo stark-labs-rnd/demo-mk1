@@ -7,6 +7,12 @@
   `HARNESS_ALLOW_SPACE_CREATE=1`), the API key "<Brand> demo (MK I)", installs Contentful Personalization,
   connects the environment to the Development data bucket, and creates the `nt_*` content types if the app hasn't.
   Idempotent; given an existing space it fills in only what's missing.
+- **One brand, many demos:** a new `project` input (`## Project`, `HARNESS_PROJECT`; default `marketing-site`) names the
+  demo `<brand>-<project>`. That name is used for the space, the default target folder, the ACES app id, the API key
+  and the dev port.
+- **Never overwrites a space:** a given space is used only if it's empty (no content types, entries or assets besides
+  `nt_*`); a taken space name stops the run; a folder only resumes its own recorded space and refuses another demo's.
+  The scaffold takes the space only from `.harness.json`.
 - A space ID is no longer a required input. New optional inputs: `organizationId`, `dataBucket`.
 - The scaffold reads the space and API key from `.harness.json`; the run's recorded space wins over env vars.
 - Preflight: no space means "will be created" (needs an organization); a missing Personalization app no longer blocks.

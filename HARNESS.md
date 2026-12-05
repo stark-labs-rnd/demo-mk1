@@ -47,6 +47,8 @@ keep going, but still respect every stop below.
 - Creating a Contentful space. Attended: ask once (name, organization, the Personalization install and its
   Marketplace terms, the data bucket). Unattended: only when the workspace sets `HARNESS_ALLOW_SPACE_CREATE=1`.
   Never create an environment, and never delete a space.
+- Building into a space that already has content types, entries or assets. **Never.** Each demo gets its own space,
+  `<brand>-<project>`; if that name is taken, pick another project name.
 - Moving an existing space to another Personalization data bucket (`--rebucket`).
 - Deleting or archiving entries, assets or content types that the harness didn't create in this run.
 - Any public deployment (production, or a preview URL without protection).

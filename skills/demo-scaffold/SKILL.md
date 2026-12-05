@@ -15,7 +15,8 @@ description: Demo MK I phase 5. Scaffold the ACES marketing website (pinned crea
    node $HARNESS/bin/scaffold.mjs --target $DEMO --brand "<Brand>" [--components Hero,Banner,Lockup]
    ```
    It does the following:
-   - Reads the Delivery and Preview tokens from the API key "<Brand> demo (MK I)".
+   - Reads the Delivery and Preview tokens from the API key `<brand>-<project> (Demo MK I)`. The space comes only from `.harness.json`, never
+     from `CONTENTFUL_SPACE_ID`, so ACES's models only land in a space the environment phase created or checked empty.
    - Runs `create-aces-app@<pin> --yes --skin none --optimization --no-demo-content`, which builds next to the
      target and moves in beside `brief.md`, `research/` and `PLAN.md`.
    - Applies the templates.

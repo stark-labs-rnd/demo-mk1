@@ -4,6 +4,9 @@
 
 {{https://www.brand-domain.com/}}
 
+## Project
+- {{marketing-site | portal | product-app | …}} (names the demo `<brand>-<project>`; default marketing-site)
+
 ## Overview
 - {{What the demo must show: the story, pain points, platform they're on today}}
 - {{Pages or flows to copy}}
@@ -22,7 +25,7 @@
 
 <!--
 Filled by the harness at intake (not secrets, safe to commit):
-slug: {{brand-slug}}
+demo: {{brand}}-{{project}}
 space: {{space id}} / {{environment}}
 target: {{path}}
 harness: demo-mk1@{{version}} · framework: aces@{{version}}

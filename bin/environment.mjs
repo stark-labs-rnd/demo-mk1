@@ -2,20 +2,25 @@
 /**
  * Environment phase: get a Contentful space ready for the demo, using only the management token.
  *
- *   node bin/environment.mjs --target <dir> --brand "<Brand>" [--create] [--space <id>] [--org <id>]
- *                            [--environment master] [--data-bucket development] [--space-name "<name>"]
+ *   node bin/environment.mjs --target <dir> --brand "<Brand>" [--project marketing-site] [--create]
+ *                            [--space <id>] [--org <id>] [--environment master] [--data-bucket development]
  *                            [--rebucket] [--json]
  *
- *   1. Space: uses --space / CONTENTFUL_SPACE_ID / .harness.json. Otherwise it creates "<Brand> Demo" in the
- *      organization (--org / CONTENTFUL_ORGANIZATION_ID, or the token's only organization). It only creates
- *      with --create; without it, it reports what it would create and exits 3.
- *   2. API key "<Brand> demo (MK I)": the Delivery and Preview tokens the scaffold uses.
+ *   The demo is named <brand>-<project> (cubesmart-marketing-site, cubesmart-portal…): one brand, many demos.
+ *   1. Space, in this order:
+ *      - The space recorded in <target>/.harness.json for this demo name: resumed as is.
+ *      - --space / CONTENTFUL_SPACE_ID: used only if it's EMPTY (no content types, entries or assets besides
+ *        Personalization's nt_* types). The harness never builds into a space that already has models or content.
+ *      - Otherwise a new space named <brand>-<project> in the organization (--org / CONTENTFUL_ORGANIZATION_ID, or
+ *        the token's only one). If that name is already taken, it stops: pick another --project.
+ *        It only creates with --create; without it, it reports what it would create and exits 3.
+ *   2. API key "<brand>-<project> (Demo MK I)": the Delivery and Preview tokens the scaffold uses.
  *   3. Contentful Personalization app: installed (this accepts the Marketplace terms for the app).
  *   4. Data bucket: the space environment is connected to it (default "development").
  *   5. Personalization content types (nt_mergetag, nt_audience, nt_experience): created if the app didn't.
  *
  * Idempotent: re-running checks each step and changes only what's missing. Writes the non-secret results to
- * <target>/.harness.json (space, environment, organization, apiKeyId, dataBucket). Never prints tokens.
+ * <target>/.harness.json (slug, project, space, environment, organization, apiKeyId, dataBucket). Never prints tokens.
  * Exit codes: 0 ready · 1 error · 2 needs an input (see `needs`) · 3 approval needed to create the space.
  */
 import fs from "node:fs";
@@ -23,7 +28,7 @@ import path from "node:path";
 
 import {
   args, cma, fail, HARNESS, ok, p13n, PERSONALIZATION, PERSONALIZATION_APP_ID, personalizationInstalled,
-  personalizationToken, readState, step, warn, writeState,
+  personalizationToken, DEFAULT_PROJECT, demoName, readState, spaceContents, step, warn, writeState,
 } from "./lib/common.mjs";
 
 const a = args();
@@ -46,10 +51,19 @@ const finish = (code, extra = {}) => {
 if (!token) finish(2, { needs: ["CONTENTFUL_MANAGEMENT_TOKEN is not set"] });
 if (!brand) finish(2, { needs: ["--brand is required"] });
 
+const project = a.project || state.project || process.env.HARNESS_PROJECT || DEFAULT_PROJECT;
+const slug = demoName(brand, project);
+if (state.slug && state.slug !== slug)
+  finish(2, { needs: [`${target} belongs to the demo "${state.slug}", not "${slug}". Use another --target, or the same --project`] });
+result.slug = slug;
+
 const environment = a.environment || state.environment || process.env.CONTENTFUL_ENVIRONMENT || "master";
 const bucketWanted = String(a["data-bucket"] || process.env.HARNESS_DATA_BUCKET || state.dataBucket || "development");
-let space = a.space || state.space || process.env.CONTENTFUL_SPACE_ID; // the run's own space wins over the environment
+const own = state.space; // this demo's space, recorded when it was created or adopted
+let space = own || a.space || process.env.CONTENTFUL_SPACE_ID;
 let org = a.org || state.organization || process.env.CONTENTFUL_ORGANIZATION_ID;
+if (own && a.space && a.space !== own)
+  finish(2, { needs: [`this demo already uses space ${own}; --space ${a.space} would switch it. Use a new --target and --project instead`] });
 fs.mkdirSync(target, { recursive: true });
 
 /* ------------------------------------------------------------------ space */
@@ -57,7 +71,20 @@ STEP("Space");
 if (space) {
   const s = await cma(token, "GET", `/spaces/${space}`);
   org = s.sys.organization.sys.id;
-  OK(`Using space "${s.name}" (${space})`);
+  if (own) OK(`Resuming this demo's space "${s.name}" (${space})`);
+  else {
+    // A space we didn't create: only an empty one may be used, so nothing that exists is ever overwritten.
+    const c = await spaceContents(token, space, environment);
+    if (!c.empty)
+      finish(2, {
+        needs: [
+          `space "${s.name}" (${space}) already has ${c.contentTypes} content types, ${c.entries} entries and ${c.assets} assets. ` +
+            `The harness never builds into a space with existing models or content: drop --space / CONTENTFUL_SPACE_ID to create "${slug}"`,
+        ],
+      });
+    writeState(target, { brand, project, slug, space, organization: org, environment, spaceCreatedByHarness: false });
+    OK(`Using the empty space "${s.name}" (${space})`);
+  }
 } else {
   if (!org) {
     const orgs = (await cma(token, "GET", "/organizations?limit=100")).items;
@@ -68,20 +95,23 @@ if (space) {
         organizations: orgs.map((o) => ({ id: o.sys.id, name: o.name })),
       });
   }
-  const name = a["space-name"] || `${brand} Demo`;
+  const name = slug;
   const existing = (await cma(token, "GET", "/spaces?limit=1000")).items.find(
     (s) => s.name === name && s.sys.organization?.sys.id === org,
   );
   if (existing)
     finish(2, {
-      needs: [`A space named "${name}" already exists (${existing.sys.id}). Use it with --space ${existing.sys.id}, or pick another --space-name`],
+      needs: [
+        `a space named "${name}" already exists (${existing.sys.id}). It's never reused or overwritten: resume it from its own ` +
+          `demo folder (its .harness.json), or give this demo another --project (e.g. ${slug}-2)`,
+      ],
     });
   if (!a.create) finish(3, { wouldCreate: { name, organization: org, environment }, needs: [`approval to create the space "${name}" (re-run with --create)`] });
 
   const created = await cma(token, "POST", "/spaces", { name, defaultLocale: "en-US" }, { "X-Contentful-Organization": org });
   space = created.sys.id;
   result.created.push("space");
-  writeState(target, { brand, space, organization: org, environment, spaceCreatedByHarness: true });
+  writeState(target, { brand, project, slug, space, organization: org, environment, spaceCreatedByHarness: true });
   OK(`Created space "${name}" (${space})`);
 }
 result.space = space;
@@ -108,7 +138,7 @@ OK(`Environment ${environment}${envId !== environment ? ` (alias of ${envId})` :
 
 /* ---------------------------------------------------------------- API key */
 STEP("API key");
-const keyName = `${brand} demo (MK I)`;
+const keyName = `${slug} (Demo MK I)`;
 const envLink = { sys: { type: "Link", linkType: "Environment", id: environment } };
 const keys = (await cma(token, "GET", `/spaces/${space}/api_keys?limit=100`)).items;
 let key = keys.find((k) => k.sys.id === state.apiKeyId) ?? keys.find((k) => k.name === keyName);
@@ -131,7 +161,7 @@ if (!key) {
   OK(`Using API key "${key.name}"`);
 }
 result.apiKeyId = key.sys.id;
-writeState(target, { brand, space, organization: org, environment, apiKeyId: key.sys.id });
+writeState(target, { brand, project, slug, space, organization: org, environment, apiKeyId: key.sys.id });
 
 /* -------------------------------------------------- Personalization app */
 STEP("Contentful Personalization");
@@ -221,6 +251,8 @@ if (defs.contentTypes.every((d) => have.has(d.sys.id))) OK("Personalization cont
 
 writeState(target, {
   brand,
+  project,
+  slug,
   space,
   organization: org,
   environment,
@@ -228,5 +260,5 @@ writeState(target, {
   dataBucket: result.dataBucket,
 });
 STEP("Environment ready");
-OK(`space ${space} · env ${environment} · data bucket ${result.dataBucket} · API key ${key.sys.id}`);
+OK(`${slug} · space ${space} · env ${environment} · data bucket ${result.dataBucket} · API key ${key.sys.id}`);
 finish(0, { ready: true });
