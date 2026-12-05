@@ -1,3 +1,4 @@
+    deployExposure: brief.deployExposure || env.HARNESS_DEPLOY_EXPOSURE || "protected",
 #!/usr/bin/env node
 /**
  * demo-mk1: the Demo MK I command line. Starting a demo works the same from here and from an agent:
@@ -10,6 +11,8 @@
  *                [--no-agent] [--json] [--permission-mode <mode>] [--dry-run: print the Claude Code command]
  *   demo-mk1 resume [--target dir] [--unattended]   continue a build from its first unfinished phase
  *   demo-mk1 status [--target dir]                  phases and the demo's space
+ *   demo-mk1 deploy [--target dir] [--git] [--vercel] [--owner o] [--scope team] [--public --approve-public]
+ *                                                   GitHub and/or Vercel (after the QA gate), two Live Previews
  *   demo-mk1 preflight | env | scaffold | gate …    the phase scripts (same flags as bin/<script>.mjs)
  *   demo-mk1 reset [--target dir]                   reset the demo's content and visitor state
  *
@@ -231,6 +234,7 @@ const help = () => {
                [--org <id>] [--space <empty id>] [--unattended] [--allow-create-space] [--no-agent] [--json]
   demo-mk1 resume [--target <dir>] [--unattended]
   demo-mk1 status [--target <dir>]
+  demo-mk1 deploy [--git] [--vercel] [--owner <o>] [--scope <team>] [--public --approve-public]
   demo-mk1 preflight | env | scaffold | gate [flags]
   demo-mk1 reset [--target <dir>]
 
@@ -238,7 +242,7 @@ A demo is named <brand>-<project>. Set CONTENTFUL_MANAGEMENT_TOKEN in the enviro
   return 0;
 };
 
-const scripts = { preflight: "preflight", env: "environment", environment: "environment", scaffold: "scaffold", gate: "gate" };
+const scripts = { preflight: "preflight", env: "environment", environment: "environment", scaffold: "scaffold", gate: "gate", deploy: "deploy" };
 const code = scripts[cmd]
   ? run(scripts[cmd], rest)
   : { new: cmdNew, resume: cmdResume, status: cmdStatus, reset: cmdReset, help, "--help": help, "-h": help }[cmd]?.() ??

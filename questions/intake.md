@@ -17,7 +17,7 @@ Ask only for what is missing after reading the prompt, `HARNESS_BRIEF` and the e
 | Environment | (only for a given space with several) "Which environment?" | `master` |
 | Data bucket | Don't ask | `development` |
 | Management token | "I need a Contentful management token. Set `CONTENTFUL_MANAGEMENT_TOKEN` in the environment (don't paste it in chat), then tell me when it's done." | none (required) |
-| Deployment | "Deploy when done? (none / Vercel preview / Vercel production)" | none |
+| Deployment | "Deploy when done? (none / GitHub / GitHub + Vercel). If Vercel: protected or public URL? Which GitHub owner and Vercel team?" | none · private repo under the gh user · protected · the CLI's Vercel scope |
 
 Notes:
 - Never ask for a token's value in chat. Ask the user to set the environment variable, then re-run preflight.

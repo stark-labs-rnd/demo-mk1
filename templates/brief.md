@@ -21,7 +21,7 @@
 - {{Or list use cases in priority order: geolocation, behavioral, …}}
 
 ## Deployment
-- none
+- none | git | vercel (vercel = GitHub + Vercel; add "public" for a public URL, otherwise protected)
 
 <!--
 Filled by the harness at intake (not secrets, safe to commit):

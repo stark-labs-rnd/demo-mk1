@@ -17,13 +17,26 @@ description: Demo MK I phase 12. Finish the demo - write the actions-only DEMO.m
    site is back to its baseline.
 3. **FINDINGS.md:** list every framework workaround (`grep -rn "FINDINGS:" src`) and every harness gap you hit.
 4. **README:** add a short "Demo" section at the top of the demo's `README.md` that points to `DEMO.md`.
-5. **Commit** `demo(handoff): run sheet + reset`. **Push** only if a remote exists and the gate passed.
-6. **Deploy**, if `brief.md` → Deployment isn't `none`:
-   - `vercel-preview`: deploy a preview with Deployment Protection on. Afterwards, run `pnpm exec aces previews`
-     with the preview URL so Live Preview points at it.
-   - `vercel-production`, or any public URL: **stop and ask first**, even when unattended. Unattended, record it
-     under **Blocked** in `DEMO.md`.
-   - Set the env vars on the host from `.env.local` (never print them).
+5. **Commit** `demo(handoff): run sheet + reset`. Pushing is part of the deploy step.
+6. **Deploy**, if `brief.md` → Deployment (or `HARNESS_DEPLOY`) isn't `none`. Only after the gate passed:
+   ```bash
+   node $HARNESS/bin/deploy.mjs --target $DEMO [--git] [--vercel] [--owner <github owner>] [--scope <vercel team>]
+   ```
+   - **Credentials** come from the workspace: `gh` / `vercel` CLI logins, or `GH_TOKEN` / `VERCEL_TOKEN`. Never ask
+     for a token in chat. Owner, visibility, team and exposure come from the brief, `HARNESS_GIT_OWNER`,
+     `HARNESS_GIT_VISIBILITY`, `VERCEL_SCOPE`, `HARNESS_DEPLOY_EXPOSURE`, or one question (attended).
+   - **git:** creates the private repo `<owner>/<brand>-<project>` and pushes (or pushes to the demo's own origin).
+     It never takes over an existing repo.
+   - **vercel:** creates the Vercel project `<brand>-<project>` (framework Next.js), sets the site's env vars from
+     `.env.local` (never the management token, never `VERCEL_*`), and deploys to production. It never takes over an
+     existing project.
+   - **Exposure:** protected (Vercel Authentication) by default. A **public** URL is a stop: attended, ask, then pass
+     `--public --approve-public`; unattended, only with `HARNESS_ALLOW_PUBLIC_DEPLOY=1`, otherwise record it under
+     **Blocked** in `DEMO.md`.
+   - **Two Live Previews** in Contentful: "ACES Live Preview" stays on local dev (`localhost:<port>`), and
+     "Production (Vercel)" points the same content types at the production domain. Both are kept in sync on every
+     deploy; editors pick one in the entry sidebar.
+   - Add the production URL and the repo to `DEMO.md` (Setup), then commit.
 7. **Report** to the user, short:
    - the local URL and port
    - the scenarios and how to trigger them

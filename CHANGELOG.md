@@ -2,6 +2,12 @@
 
 ## 0.2.0
 
+- **Deployment option** (`bin/deploy.mjs`, `demo-mk1 deploy`): after the QA gate, push to a GitHub repo
+  `<owner>/<brand>-<project>` (private by default) and/or deploy to Vercel (project `<brand>-<project>`, Next.js,
+  production). Credentials from `gh`/`vercel` logins or `GH_TOKEN`/`VERCEL_TOKEN`; owner, team and exposure are
+  inputs. Protected by default; public needs approval. Never takes over an existing repo or project, never pushes
+  `.env.local` or the management token. **Two Live Previews**: "ACES Live Preview" stays local, "Production
+  (Vercel)" mirrors it on the production domain. `site.url` follows `VERCEL_PROJECT_PRODUCTION_URL` when deployed.
 - **`demo-mk1` CLI** (`bin/demo-mk1.mjs`, `npm link`): `new` starts a demo from a terminal (asks for what's missing,
   preflight, writes `brief.md` and `.harness.json`) and opens Claude Code with `new-demo`, attended or headless
   (`--unattended`); `--no-agent` sets up only, and is what the `new-demo` skill runs when started in chat, so both

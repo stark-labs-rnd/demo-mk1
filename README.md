@@ -56,6 +56,7 @@ demo-mk1 new … --no-agent                                                     
 demo-mk1 status   --target ./cubesmart-portal
 demo-mk1 resume   --target ./cubesmart-portal
 demo-mk1 reset    --target ./cubesmart-portal
+demo-mk1 deploy --git --vercel --scope <team>                                  # GitHub + Vercel, two Live Previews
 demo-mk1 preflight | env | scaffold | gate …                                     # the phase scripts
 ```
 
@@ -80,7 +81,10 @@ The harness takes one brief (`templates/brief.md` shows the format) plus environ
 | Overview instructions | `## Overview` | no (steers research and build) |
 | Custom content types | `## Custom Content Types` | no |
 | Optimization instructions | `## Personalization/Optimization` | no (default playbook) |
-| Deployment | `## Deployment` or `HARNESS_DEPLOY` | no (`none`) |
+| Deployment | `## Deployment` or `HARNESS_DEPLOY` | no (`none` · `git` · `vercel`) |
+| GitHub owner / visibility | `HARNESS_GIT_OWNER`, `HARNESS_GIT_VISIBILITY` | no (signed-in gh user · `private`) |
+| Vercel team / exposure | `VERCEL_SCOPE`, `HARNESS_DEPLOY_EXPOSURE` | no (CLI scope · `protected`) |
+| GitHub / Vercel credentials | `gh` / `vercel` logins, or `GH_TOKEN`, `VERCEL_TOKEN` | only to deploy |
 | Target folder | prompt or `HARNESS_TARGET_DIR` | no (`./<brand>-<project>`) |
 | Management token | `CONTENTFUL_MANAGEMENT_TOKEN` | yes |
 | Organization | `CONTENTFUL_ORGANIZATION_ID` | only to create a space when the token sees several orgs |
@@ -115,7 +119,7 @@ refers to a particular workspace.
 | `rules/` | Detail the skills link to: ACES, research, brand, content, Optimization (safety stops are in `HARNESS.md`) |
 | `questions/intake.md` | What to ask for each missing input |
 | `templates/` | Files copied **into** the demo. After that the demo owns them |
-| `bin/` | `demo-mk1` (the CLI) and plain Node scripts: `preflight`, `environment`, `scaffold`, `apply-templates`, `gate` |
+| `bin/` | `demo-mk1` (the CLI) and plain Node scripts: `preflight`, `environment`, `scaffold`, `apply-templates`, `gate`, `deploy` |
 
 **Delete test:** after a build, delete this harness. The demo must still run, reset and pass its own `qa/`.
 

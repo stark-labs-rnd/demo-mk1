@@ -87,7 +87,9 @@ export const parseBrief = (text) => {
     return body.replace(/<!--[\s\S]*?-->/g, "").trim() || undefined;
   };
   const project = pick(/^project/)?.split("\n").map((l) => l.replace(/^[-*\s]+/, "").trim()).find(Boolean);
-  const deployment = pick(/deploy/)?.match(/none|vercel-preview|vercel-production|preview|production/i)?.[0]?.toLowerCase();
+  const deployText = pick(/deploy/)?.toLowerCase() ?? "";
+  const deployment = /vercel/.test(deployText) ? "vercel" : /git/.test(deployText) ? "git" : deployText ? "none" : undefined;
+  const deployExposure = /public/.test(deployText) ? "public" : /protect|private/.test(deployText) ? "protected" : undefined;
   return {
     brandName: title && !title.includes("{{") ? title : undefined,
     brandDomain: url && !url.includes("{{") ? url.replace(/[.,]+$/, "") : undefined,
@@ -95,7 +97,8 @@ export const parseBrief = (text) => {
     customContentTypes: pick(/custom content/),
     optimization: pick(/personali[sz]ation|optimi[sz]ation/),
     project: project && !project.includes("{{") ? project : undefined,
-    deployment: deployment === "preview" ? "vercel-preview" : deployment === "production" ? "vercel-production" : deployment,
+    deployment,
+    deployExposure,
   };
 };
 

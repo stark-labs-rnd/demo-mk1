@@ -53,9 +53,52 @@
       "default": "none",
       "values": [
         "none",
-        "vercel-preview",
-        "vercel-production"
+        "git",
+        "vercel"
+      ],
+      "note": "git = push to GitHub; vercel = GitHub + Vercel. Run by bin/deploy.mjs after the QA gate passes."
+    },
+    "gitOwner": {
+      "required": false,
+      "env": "HARNESS_GIT_OWNER",
+      "note": "GitHub user or org for the repo <brand>-<project>; default: the signed-in gh user"
+    },
+    "gitVisibility": {
+      "required": false,
+      "env": "HARNESS_GIT_VISIBILITY",
+      "default": "private",
+      "values": [
+        "private",
+        "public"
       ]
+    },
+    "vercelScope": {
+      "required": false,
+      "env": "VERCEL_SCOPE",
+      "note": "Vercel team slug; default: the CLI's current scope"
+    },
+    "deployExposure": {
+      "required": false,
+      "brief": "## Deployment (\"public\")",
+      "env": "HARNESS_DEPLOY_EXPOSURE",
+      "default": "protected",
+      "values": [
+        "protected",
+        "public"
+      ],
+      "note": "public needs approval: an attended yes or HARNESS_ALLOW_PUBLIC_DEPLOY=1"
+    },
+    "githubToken": {
+      "required": false,
+      "env": "GH_TOKEN",
+      "secret": true,
+      "note": "or a `gh auth login` session"
+    },
+    "vercelToken": {
+      "required": false,
+      "env": "VERCEL_TOKEN",
+      "secret": true,
+      "note": "or a `vercel login` session"
     },
     "targetDir": {
       "required": false,
@@ -124,6 +167,9 @@
       "authentication.ninetailed.co",
       "management.ninetailed.co",
       "integration.ninetailed.co",
+      "api.github.com",
+      "github.com",
+      "api.vercel.com",
       "the brand domain (research)"
     ],
     "playwright": "@playwright/test with chromium (installed into the demo by the scaffold phase)"
@@ -142,5 +188,6 @@
     "qa",
     "handoff"
   ],
-  "allowSpaceCreateEnv": "HARNESS_ALLOW_SPACE_CREATE"
+  "allowSpaceCreateEnv": "HARNESS_ALLOW_SPACE_CREATE",
+  "allowPublicDeployEnv": "HARNESS_ALLOW_PUBLIC_DEPLOY"
 }

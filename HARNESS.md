@@ -37,7 +37,7 @@ A demo starts with `demo-mk1 new` (`bin/demo-mk1.mjs`): from a terminal, or run 
 | 9 | Seed | `demo-seed` | every page in `PLAN.md` published, no skeletons |
 | 10 | Optimization | `demo-optimization` | every scenario's trigger shows its variant |
 | 11 | QA | `demo-qa` | `bin/gate.mjs` passes, `qa/report.md` written |
-| 12 | Handoff | `demo-handoff` | `DEMO.md`, reset works, pushed (and deployed, if asked) |
+| 12 | Handoff | `demo-handoff` | `DEMO.md`, reset works; if asked, `bin/deploy.mjs` pushed to GitHub / deployed to Vercel with two Live Previews |
 
 **Human present or not:** the run is *attended* if a person is answering in this session. In that case, stop after
 the Plan phase and wait for approval. Unattended runs (a scheduled or remote agent, or `HARNESS_UNATTENDED=1`)
@@ -52,7 +52,9 @@ keep going, but still respect every stop below.
   `<brand>-<project>`; if that name is taken, pick another project name.
 - Moving an existing space to another Personalization data bucket (`--rebucket`).
 - Deleting or archiving entries, assets or content types that the harness didn't create in this run.
-- Any public deployment (production, or a preview URL without protection).
+- Any public deployment (a Vercel URL without Deployment Protection): `bin/deploy.mjs --public` also needs
+  `--approve-public` (attended yes) or `HARNESS_ALLOW_PUBLIC_DEPLOY=1`. Creating a GitHub repo or Vercel project is
+  part of the deploy the brief asked for; taking over an existing one is never done.
 - Rewriting git history (force-push, rebase of pushed commits).
 - Anything that would send the management token anywhere except `api.contentful.com` / `upload.contentful.com`, or
   the Personalization app's token endpoint (`authentication.ninetailed.co`), which `bin/environment.mjs` uses the
