@@ -2,6 +2,10 @@
 
 ## 0.2.0
 
+- **Fix: everything showed under "All Visitors" in the Personalization preview panel.** `seed-optimization.mjs` gave
+  audiences and experiences their own UUIDs (`nt_audience_id`, `nt_experience_id`); the panel groups experiences by the
+  audience entry's `sys.id`, so nothing matched. Both ids are now the entry id (the app's convention), and
+  `qa/preview.spec.ts` asserts it. Re-run `pnpm demo:optimization` in older demos (care.com, CubeSmart had the same).
 - **Demo script on `/command-center`**: `DEMO.md` (imported as text, rendered by a small Markdown converter) at the top
   of the page, with site paths as links.
 - **Preview panel rule**: `previewPanel: true`, and the Personalization preview panel must load in both Live Preview

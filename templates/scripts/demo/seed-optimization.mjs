@@ -8,7 +8,7 @@
  * Run after seed-content.mjs (baselines must exist). Needs the Contentful
  * Personalization app installed (nt_audience / nt_experience / nt_mergetag types).
  */
-import { cma, entryLink, idOf, log, readScenario, ref, stableUuid, upsertEntry } from "./lib.mjs";
+import { cma, entryLink, idOf, log, readScenario, ref, upsertEntry } from "./lib.mjs";
 
 const S = readScenario();
 
@@ -49,7 +49,9 @@ for (const sc of S.scenarios) {
     audienceId = await upsertEntry("nt_audience", sc.key, {
       nt_name: sc.audience.name,
       nt_description: sc.audience.description ?? "",
-      nt_audience_id: stableUuid(`audience:${sc.key}`),
+      // The audience id IS the entry id, as the Personalization app makes them: the preview panel groups
+      // experiences by the linked audience entry's sys.id, so a separate id leaves them all under "All Visitors".
+      nt_audience_id: idOf("nt_audience", sc.key),
       nt_rules: rules(sc.audience),
     });
     log(`Audience: ${sc.audience.name}`);
@@ -67,7 +69,7 @@ for (const sc of S.scenarios) {
       nt_name: variant.experienceName ?? `${sc.label} | ${baselineKey}`,
       nt_description: sc.audience?.description ?? sc.hypothesis ?? "",
       nt_type: sc.kind === "abtest" ? "nt_experiment" : "nt_personalization",
-      nt_experience_id: stableUuid(`experience:${expKey}`),
+      nt_experience_id: idOf("nt_experience", expKey), // = the entry id (app convention), like nt_audience_id
       nt_config: configFor(baselineId, variantId, sc.kind),
       ...(audienceId ? { nt_audience: entryLink(audienceId) } : {}),
       nt_variants: [entryLink(variantId)],

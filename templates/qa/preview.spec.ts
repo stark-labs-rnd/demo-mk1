@@ -21,3 +21,23 @@ test("Live Preview opens Home in Draft Mode", async ({ page }, info) => {
   await expect(page.locator("ctfl-opt-preview-panel"), "Personalization preview panel").toBeAttached({ timeout: 20_000 });
   await page.screenshot({ path: info.outputPath("draft-home.png"), fullPage: true });
 });
+
+/**
+ * The Personalization preview panel groups experiences by the linked audience entry's sys.id but lists audiences
+ * by nt_audience_id. Unless they're equal (the Personalization app's convention), every experience shows under
+ * "All Visitors". Same for experiences: nt_experience_id must be the entry id.
+ */
+test("Audiences and experiences use their entry id (preview panel grouping)", async ({ request }) => {
+  const env = fs.existsSync(envFile) ? fs.readFileSync(envFile, "utf8") : "";
+  const get = (k: string) => env.match(new RegExp(`^${k}=(.*)$`, "m"))?.[1]?.trim().replace(/^["']|["']$/g, "");
+  const [space, environment, token] = [get("NEXT_PUBLIC_CF_SPACE"), get("NEXT_PUBLIC_CF_ENVIRONMENT") || "master", get("NEXT_PUBLIC_CF_PREVIEW_ACCESS_TOKEN")];
+  test.skip(!space || !token, "Contentful preview settings not in .env.local");
+  for (const [type, field] of [["nt_audience", "nt_audience_id"], ["nt_experience", "nt_experience_id"]] as const) {
+    const res = await request.get(`https://preview.contentful.com/spaces/${space}/environments/${environment}/entries?content_type=${type}&limit=1000`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const items = ((await res.json()).items ?? []) as { sys: { id: string }; fields: Record<string, string> }[];
+    const mismatched = items.filter((e) => e.fields[field] && e.fields[field] !== e.sys.id).map((e) => `${e.fields.nt_name ?? e.sys.id}`);
+    expect(mismatched, `${type}: ${field} must equal the entry id`).toEqual([]);
+  }
+});

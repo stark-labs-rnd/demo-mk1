@@ -89,6 +89,12 @@ text. The A/B test check only confirms that one of the two banner texts renders.
 
 ## Preview panel (Live Preview)
 
+**Ids:** an audience's `nt_audience_id` and an experience's `nt_experience_id` are the entry's own id, as the
+Personalization app creates them (`seed-optimization.mjs` does this). The panel lists audiences by `nt_audience_id`
+but groups experiences by the linked audience entry's `sys.id`; any other id puts every experience under
+"All Visitors", even though personalization still works on the site. `qa/preview.spec.ts` checks it.
+
+
 The Contentful Personalization preview panel (the audience and variant switcher, `<ctfl-opt-preview-panel>`) is part of
 every demo. ACES loads it in Draft Mode, which is what Contentful Live Preview opens.
 
