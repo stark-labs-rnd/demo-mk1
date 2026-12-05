@@ -9,6 +9,9 @@ description: Demo MK I phase 1. Collect the build inputs (brand, domain, overvie
 
 ## Steps
 
+0. **Started already?** `demo-mk1 new` (from the CLI, or run by `new-demo`) has written `$DEMO/brief.md` and
+   `$DEMO/.harness.json` with the brand, project, slug and domain. Then gather only what those lack, and keep
+   the brief's sections as they are.
 1. **Gather**, in this order. Later sources only fill gaps:
    1. The user's prompt (brand, URL, project, notes pasted in, a target path).
    2. `HARNESS_BRIEF`: a path to a brief or client note (the format in `$HARNESS/templates/brief.md`). If it's a

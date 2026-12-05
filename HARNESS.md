@@ -19,7 +19,8 @@ visibly changes the homepage. Correctness beats breadth: four working scenarios 
 
 ## Phases
 
-Run them in order, through the `new-demo` skill. Each phase has an exit check; commit when it passes:
+A demo starts with `demo-mk1 new` (`bin/demo-mk1.mjs`): from a terminal, or run by the `new-demo` skill with
+`--no-agent`. Then run the phases in order, through the `new-demo` skill. Each phase has an exit check; commit when it passes:
 `git commit -m "demo(<phase>): …"`. If a run is interrupted, resume from the first phase in
 `$DEMO/.harness.json` → `phases` that isn't `done`.
 

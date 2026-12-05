@@ -1,0 +1,9 @@
+{
+  "name": "demo-mk1",
+  "version": "0.2.0",
+  "description": "Demo MK I: a brief becomes a branded ACES marketing-site demo with Contentful content and Optimization.",
+  "private": true,
+  "type": "module",
+  "bin": { "demo-mk1": "bin/demo-mk1.mjs" },
+  "engines": { "node": ">=22" }
+}

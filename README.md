@@ -40,6 +40,30 @@ claude --plugin-dir /path/to/demo-mkI
 
 Then ask: **"Build a demo for <brand>"**, or run the `new-demo` skill.
 
+## Start a demo from the command line
+
+The same start works from a terminal. `demo-mk1 new` collects the inputs (it asks in a terminal), runs preflight,
+writes `brief.md` and `.harness.json` into the demo folder, then opens Claude Code with the `new-demo` skill:
+
+```bash
+npm link                      # once, in this repo: puts `demo-mk1` on your PATH (or run node bin/demo-mk1.mjs)
+export CONTENTFUL_MANAGEMENT_TOKEN=…
+
+demo-mk1 new --brand "CubeSmart" --project portal --domain https://www.cubesmart.com
+demo-mk1 new --brief notes/cubesmart.md --brand "CubeSmart" --org <org id>       # from a client note
+demo-mk1 new … --unattended --allow-create-space                                 # headless (claude -p)
+demo-mk1 new … --no-agent                                                        # set up only; build yourself
+demo-mk1 status   --target ./cubesmart-portal
+demo-mk1 resume   --target ./cubesmart-portal
+demo-mk1 reset    --target ./cubesmart-portal
+demo-mk1 preflight | env | scaffold | gate …                                     # the phase scripts
+```
+
+An agent asked in chat runs `demo-mk1 new --no-agent --json` itself, so both ways start a demo identically.
+`--dry-run` prints the Claude Code command instead of running it. Headless runs allow only the tools they need
+(`node`, `pnpm`, `npx`, `git`, file edits, web research, subagents) with `--permission-mode acceptEdits`;
+pass `--permission-mode` to change that.
+
 ## Inputs
 
 The harness takes one brief (`templates/brief.md` shows the format) plus environment variables. It gets each one from:
@@ -91,7 +115,7 @@ refers to a particular workspace.
 | `rules/` | Detail the skills link to: ACES, research, brand, content, Optimization (safety stops are in `HARNESS.md`) |
 | `questions/intake.md` | What to ask for each missing input |
 | `templates/` | Files copied **into** the demo. After that the demo owns them |
-| `bin/` | Plain Node scripts: `preflight`, `environment`, `scaffold`, `apply-templates`, `gate` |
+| `bin/` | `demo-mk1` (the CLI) and plain Node scripts: `preflight`, `environment`, `scaffold`, `apply-templates`, `gate` |
 
 **Delete test:** after a build, delete this harness. The demo must still run, reset and pass its own `qa/`.
 

@@ -2,6 +2,10 @@
 
 ## 0.2.0
 
+- **`demo-mk1` CLI** (`bin/demo-mk1.mjs`, `npm link`): `new` starts a demo from a terminal (asks for what's missing,
+  preflight, writes `brief.md` and `.harness.json`) and opens Claude Code with `new-demo`, attended or headless
+  (`--unattended`); `--no-agent` sets up only, and is what the `new-demo` skill runs when started in chat, so both
+  starts are the same. Also `resume`, `status`, `reset`, and the phase scripts. `--dry-run` prints the Claude command.
 - New **environment** phase (3), after research: `bin/environment.mjs` makes the Contentful side ready with the
   management token alone. It creates the space "<Brand> Demo" (with approval: `--create`, attended yes or
   `HARNESS_ALLOW_SPACE_CREATE=1`), the API key "<Brand> demo (MK I)", installs Contentful Personalization,

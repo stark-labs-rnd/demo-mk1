@@ -8,6 +8,24 @@ description: Demo MK I entry point. Build a custom, branded marketing-site demo 
 `$HARNESS` is this plugin's root: two folders up from this skill's directory (`<this dir>/../..`). Resolve it
 to an absolute path first. Read `$HARNESS/HARNESS.md` now; it holds the rules for every phase.
 
+## Start
+
+Starting a demo is the same whether a person runs `demo-mk1 new` in a terminal or asks you in chat. The CLI collects
+the inputs, runs preflight, writes `$DEMO/brief.md` and `$DEMO/.harness.json`, then starts Claude Code with this
+skill. When you're asked in chat, run that same start yourself and continue here:
+
+```bash
+node $HARNESS/bin/demo-mk1.mjs new --no-agent --json --brand "<Brand>" --project <project> \
+  [--domain <url>] [--brief <file>] [--target <dir>] [--org <id>] [--space <empty space id>]
+```
+
+- Exit `0`: `ready`, with `slug` (`<brand>-<project>`) and `target`. That's `$DEMO`.
+- Exit `2`: `needs` lists what's missing (`organizations` lists the choices for a new space). Ask for exactly those,
+  using `$HARNESS/questions/intake.md`, and run it again. Never ask for a token's value.
+- The project defaults to `marketing-site`. Ask which demo it is when the brand may already have one.
+
+If you were started *by* the CLI, this is already done: the prompt names the brand, project, target and brief.
+
 ## Run
 
 1. **Resume?** If the target folder already holds `.harness.json`, read its `phases` and continue from the first one
