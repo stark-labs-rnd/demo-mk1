@@ -1,0 +1,4 @@
+{
+  "$comment": "Every page the demo must render (keep in sync with PLAN.md → Pages). smoke.spec.ts loads each one on desktop and mobile.",
+  "pages": ["/", "/login", "/demo/social.html", "/demo/email.html"]
+}

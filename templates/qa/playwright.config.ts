@@ -1,0 +1,30 @@
+import fs from "node:fs";
+import path from "node:path";
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * Demo QA (Demo MK I). Runs against an already running site:
+ *   pnpm build && pnpm start   (or let the harness gate start it)
+ *   pnpm qa
+ * DEMO_BASE_URL overrides the port from .harness.json.
+ */
+const root = path.resolve(__dirname, "..");
+const state = fs.existsSync(path.join(root, ".harness.json"))
+  ? JSON.parse(fs.readFileSync(path.join(root, ".harness.json"), "utf8"))
+  : {};
+const baseURL = process.env.DEMO_BASE_URL || `http://localhost:${state.port ?? 3000}`;
+
+export default defineConfig({
+  testDir: ".",
+  outputDir: "test-results",
+  timeout: 45_000,
+  fullyParallel: false,
+  workers: 1,
+  retries: 1,
+  reporter: [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]],
+  use: { baseURL, screenshot: "on", trace: "retain-on-failure" },
+  projects: [
+    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /smoke\.spec\.ts/ },
+  ],
+});

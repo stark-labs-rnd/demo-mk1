@@ -1,0 +1,60 @@
+<!doctype html>
+<!--
+  Fake social feed for the Outbound scenario (Demo MK I). Replace every {{…}}.
+  The sponsored post's CTA = scenario.json → outbound → channels.social.
+  Generic look on purpose: no real platform names or logos.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Feed · Demo</title>
+  <style>
+    :root { --brand: {{PRIMARY_HEX}}; --ink: #111; --muted: #6b7280; --line: #e5e7eb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #f3f4f6; color: var(--ink); }
+    header { position: sticky; top: 0; background: #fff; border-bottom: 1px solid var(--line); padding: 12px 16px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+    header .dot { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #f97316, #db2777, #7c3aed); }
+    main { max-width: 470px; margin: 0 auto; padding: 16px 0 64px; }
+    .post { background: #fff; border: 1px solid var(--line); border-radius: 12px; margin: 0 8px 16px; overflow: hidden; }
+    .head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: #d1d5db center/cover; flex: none; }
+    .name { font-weight: 600; } .meta { color: var(--muted); font-size: 12px; }
+    .media { aspect-ratio: 4 / 5; background: #e5e7eb center/cover; }
+    .cta { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--brand); color: #fff; text-decoration: none; font-weight: 600; }
+    .body { padding: 10px 12px 14px; }
+    .placeholder .media { aspect-ratio: 1; }
+    .note { text-align: center; color: var(--muted); font-size: 12px; padding: 8px; }
+  </style>
+</head>
+<body>
+  <header><span class="dot"></span> Feed</header>
+  <main>
+    <article class="post placeholder">
+      <div class="head"><div class="avatar"></div><div><div class="name">alex.travels</div><div class="meta">2h</div></div></div>
+      <div class="media" style="background-image:url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800&q=70')"></div>
+      <div class="body">Weekend views 🌄</div>
+    </article>
+
+    <article class="post" id="sponsored">
+      <div class="head">
+        <div class="avatar" style="background-image:url('{{LOGO_URL}}');background-size:contain;background-repeat:no-repeat;background-color:#fff"></div>
+        <div><div class="name">{{BRAND_HANDLE}}</div><div class="meta">Sponsored</div></div>
+      </div>
+      <a href="{{SOCIAL_LANDING_URL}}" aria-label="{{AD_CTA}}">
+        <div class="media" style="background-image:url('{{AD_IMAGE_URL}}')"></div>
+      </a>
+      <a class="cta" href="{{SOCIAL_LANDING_URL}}">{{AD_CTA}} <span>›</span></a>
+      <div class="body"><strong>{{BRAND_HANDLE}}</strong> {{AD_COPY}}</div>
+    </article>
+
+    <article class="post placeholder">
+      <div class="head"><div class="avatar"></div><div><div class="name">sam.cooks</div><div class="meta">5h</div></div></div>
+      <div class="media" style="background-image:url('https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=70')"></div>
+      <div class="body">Sunday prep done ✅</div>
+    </article>
+    <p class="note">Demo mock-up of a social feed. Not a real platform; not affiliated with {{BRAND}}.</p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,77 @@
+# Demo MK I: rules for the building agent
+
+Read this first, every run. The skills hold the steps; `rules/` holds the detail. `$HARNESS` means this repo's
+root; `$DEMO` means the target folder.
+
+## Mission
+
+Build a demo a Contentful SE can present the same day. The site should look like the client's own brand,
+carry their real content (rewritten and lightly fictionalized where needed), and show Optimization that
+visibly changes the homepage. Correctness beats breadth: four working scenarios beat eight half-working ones.
+
+## Layers (never cross them)
+
+- **Framework (ACES)** comes from npm at `harness.json` → `framework.version`. Use its CLI and conventions
+  (`$DEMO/AGENTS.md`). **Never patch framework packages** in `node_modules`, and never vendor fixes for them. A
+  framework problem gets a minimal workaround in the demo plus an entry in `$DEMO/FINDINGS.md`.
+- **Harness (this repo)** is read-only during a build. A gap in the harness goes in `FINDINGS.md` too.
+- **Workspace:** use only the inputs you are given. Never assume a home folder, notes app or secrets file.
+
+## Phases
+
+Run them in order, through the `new-demo` skill. Each phase has an exit check; commit when it passes:
+`git commit -m "demo(<phase>): …"`. If a run is interrupted, resume from the first phase in
+`$DEMO/.harness.json` → `phases` that isn't `done`.
+
+| # | Phase | Skill | Exit check |
+|---|---|---|---|
+| 1 | Intake | `demo-intake` | `brief.md` complete, `bin/preflight.mjs` passes |
+| 2 | Research | `demo-research` | `research/brand.json`, `research/RESEARCH.md`, `research/content/*`, assets logged |
+| 3 | Plan | `demo-plan` | `PLAN.md` written; **stop for approval if a human is present** |
+| 4 | Scaffold | `demo-scaffold` | ACES app builds, `aces doctor` clean, templates applied |
+| 5 | Theme | `demo-theme` | tokens, fonts, logo, header/footer match `brand.json` |
+| 6 | Components | `demo-components` | every component in `PLAN.md` renders with Live Preview |
+| 7 | Content types | `demo-content-types` | custom types modeled, routed and rendering |
+| 8 | Seed | `demo-seed` | every page in `PLAN.md` published, no skeletons |
+| 9 | Optimization | `demo-optimization` | every scenario's trigger shows its variant |
+| 10 | QA | `demo-qa` | `bin/gate.mjs` passes, `qa/report.md` written |
+| 11 | Handoff | `demo-handoff` | `DEMO.md`, reset works, pushed (and deployed, if asked) |
+
+**Human present or not:** the run is *attended* if a person is answering in this session. In that case, stop after
+the Plan phase and wait for approval. Unattended runs (a scheduled or remote agent, or `HARNESS_UNATTENDED=1`)
+keep going, but still respect every stop below.
+
+## Stops (always ask, attended or not)
+
+- Creating a Contentful space or environment.
+- Deleting or archiving entries, assets or content types that the harness didn't create in this run.
+- Any public deployment (production, or a preview URL without protection).
+- Rewriting git history (force-push, rebase of pushed commits).
+- Anything that would send the management token anywhere except `api.contentful.com` / `upload.contentful.com`.
+
+If a stop blocks an unattended run, finish everything that doesn't depend on it, write the blocker at the top of
+`DEMO.md` under **Blocked**, and end the run.
+
+## Non-negotiables
+
+1. **Secrets:** tokens live only in `$DEMO/.env.local` (git-ignored) and the process environment. Never print,
+   log, commit or echo them, and never write them into docs.
+2. **Idempotent and deterministic:** every seed script can be re-run safely. IDs come from `stableId(key)`.
+   No step depends on the order a person clicks things.
+3. **ACES first:** customize an ACES component before you add one, and only add one with `aces component add`.
+   See `rules/aces.md`.
+4. **Look in tokens and the skin, not in markup:** follow ACES Restyling. No hex values in TSX.
+5. **Optimization is server-resolved:** no client-side variant swaps on the live site (`rules/optimization.md`).
+6. **Real brand, no fakes that could mislead:** fictional personas, fake social and email pages, and a disclaimer
+   in the footer of every fake-channel page ("Demo mock-up, not affiliated with…"). No real people's names or
+   photos as personas. See `rules/research.md`.
+7. **Verify by rendering:** a phase isn't done because it builds. Load the pages (the gate does this) and
+   look at the screenshots.
+
+## Definition of done
+
+- `bin/gate.mjs` passes against `$DEMO`, and the `qa` agent signs off on the brand match.
+- `DEMO.md` steps were walked once, top to bottom, and they work as written.
+- `node scripts/demo/reset.mjs` returns the space and the visitor to the starting state.
+- `FINDINGS.md` lists every framework or harness gap that came up (it may be empty).
+- Everything is committed. It's pushed if a remote exists, and deployed only if the brief asked for it.

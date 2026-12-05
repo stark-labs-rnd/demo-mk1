@@ -1,0 +1,86 @@
+# Demo MK I
+
+A build harness that turns a **client brief** into a **custom marketing-site demo**. It is built on the
+[ACES](https://www.npmjs.com/package/create-aces-app) framework, branded to the client, seeded in their Contentful
+space, and personalized with Contentful Optimization.
+
+**Layers:** Framework (ACES), then **Harness (this repo)**, then Workspace (your machine).
+The harness holds the rules, intake, research, seed scripts, skills and the QA gate. It fetches ACES from npm at
+the pinned version in `harness.json`, and it never assumes anything about your machine. If an input is missing, it asks.
+
+## What a run produces
+
+In the target folder, a git repo containing:
+
+- An ACES marketing website: unstyled base, restyled to the brand, with Optimization installed.
+- Content seeded from research on the brand's own site: pages, custom content types, and images with a source log.
+- Optimization, in this priority order (unless the brief says otherwise):
+  1. **Persona:** a trait personalizes Home, with a fake login and fake users if the brand has a login.
+  2. **High intent:** a page view on a category or service, then Home changes.
+  3. **Outbound:** fake social post and email click-throughs with `utm_campaign` swap the Home hero.
+  4. **A/B test:** the bottom-of-Home CTA banner, for all visitors.
+- A **Demo panel**: Reset visitor, current persona, and segment shortcuts.
+- `DEMO.md`: a short, actions-only run sheet. `scripts/demo/reset.mjs` resets everything between runs.
+- `qa/`: Playwright specs and the last gate report.
+
+## Install
+
+```bash
+# as a Claude Code plugin (recommended)
+/plugin marketplace add <git url of this repo>
+/plugin install demo-mk1@demo-mk1
+
+# or try it from a checkout
+claude --plugin-dir /path/to/demo-mkI
+```
+
+Then ask: **"Build a demo for <brand>"**, or run the `new-demo` skill.
+
+## Inputs
+
+The harness takes one brief (`templates/brief.md` shows the format) plus environment variables. It gets each one from:
+1. the prompt,
+2. a brief file at `HARNESS_BRIEF`,
+3. the environment,
+4. a question in the prompt, for anything still missing.
+
+| Input | Where | Required |
+|---|---|---|
+| Brand name | `# <Brand>` heading | yes |
+| Brand domain | first URL in the brief | yes |
+| Overview instructions | `## Overview` | no (steers research and build) |
+| Custom content types | `## Custom Content Types` | no |
+| Optimization instructions | `## Personalization/Optimization` | no (default playbook) |
+| Deployment | `## Deployment` or `HARNESS_DEPLOY` | no (`none`) |
+| Target folder | prompt or `HARNESS_TARGET_DIR` | yes |
+| Space ID / environment | `CONTENTFUL_SPACE_ID`, `CONTENTFUL_ENVIRONMENT` | yes / `master` |
+| Delivery / Preview tokens | `CONTENTFUL_DELIVERY_TOKEN`, `CONTENTFUL_PREVIEW_TOKEN` | no (minted) |
+| Management token | `CONTENTFUL_MANAGEMENT_TOKEN` | yes |
+
+The space needs the **Contentful Personalization** app installed. The harness never creates a space.
+
+## What a workspace provides
+
+A workspace (a machine that runs builds on its own) sets `HARNESS_BRIEF` to a client note, exports the Contentful
+variables from its own secret store, and grants the commands in `harness.json` → `requires`. Nothing in this repo
+refers to a particular workspace.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `HARNESS.md` | The rules every agent reads first: phases, exit checks, stops, definition of done |
+| `harness.json` | Framework pin, inputs, what a workspace must grant |
+| `skills/` | `new-demo` (entry point) and one skill per phase |
+| `agents/` | `researcher` (brand research) and `qa` (runs and judges the gate) |
+| `rules/` | Detail the skills link to: ACES, research, brand, content, Optimization (safety stops are in `HARNESS.md`) |
+| `questions/intake.md` | What to ask for each missing input |
+| `templates/` | Files copied **into** the demo. After that the demo owns them |
+| `bin/` | Plain Node scripts: `preflight`, `scaffold`, `apply-templates`, `gate` |
+
+**Delete test:** after a build, delete this harness. The demo must still run, reset and pass its own `qa/`.
+
+## Versioning
+
+Tag releases (`v0.1.0`…). Each demo records the harness and framework versions that built it in `.harness.json`.
+To change the framework pin, update `harness.json` → `framework.version`, run a dry build, and note it in `CHANGELOG.md`.

@@ -1,0 +1,63 @@
+<!doctype html>
+<!--
+  Fake inbox + campaign email for the Outbound scenario (Demo MK I). Replace every {{…}}.
+  CTA = scenario.json → outbound → channels.email. Generic mail-client chrome, no real product names.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Inbox · Demo</title>
+  <style>
+    :root { --brand: {{PRIMARY_HEX}}; --ink: #111827; --muted: #6b7280; --line: #e5e7eb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--ink); background: #f9fafb; }
+    .app { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+    .list { border-right: 1px solid var(--line); background: #fff; }
+    .list h2 { font-size: 16px; margin: 0; padding: 16px; border-bottom: 1px solid var(--line); }
+    .item { padding: 12px 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
+    .item.active { background: #eef2ff; color: var(--ink); }
+    .item b { display: block; color: var(--ink); }
+    .read { padding: 24px; }
+    .headers { max-width: 640px; margin: 0 auto 16px; }
+    .headers h1 { font-size: 20px; margin: 0 0 6px; }
+    .headers .from { color: var(--muted); }
+    .email { max-width: 640px; margin: 0 auto; background: #fff; border: 1px solid var(--line); }
+    .email .top { padding: 20px; text-align: center; border-bottom: 1px solid var(--line); }
+    .email .top img { height: 36px; }
+    .email .hero { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+    .email .copy { padding: 28px; text-align: center; }
+    .email h2 { font-size: 26px; margin: 0 0 10px; }
+    .btn { display: inline-block; margin-top: 18px; background: var(--brand); color: #fff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: 600; }
+    .foot { padding: 16px; text-align: center; color: var(--muted); font-size: 12px; }
+    @media (max-width: 760px) { .app { grid-template-columns: 1fr; } .list { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="list">
+      <h2>Inbox</h2>
+      <div class="item active"><b>{{BRAND}}</b>{{EMAIL_SUBJECT}}</div>
+      <div class="item"><b>Team Calendar</b>Updated: weekly sync</div>
+      <div class="item"><b>Receipts</b>Your order has shipped</div>
+    </aside>
+    <section class="read">
+      <div class="headers">
+        <h1>{{EMAIL_SUBJECT}}</h1>
+        <div class="from">{{BRAND}} &lt;news@example.com&gt; · to me</div>
+      </div>
+      <div class="email">
+        <div class="top"><img src="{{LOGO_URL}}" alt="{{BRAND}}" /></div>
+        <a href="{{EMAIL_LANDING_URL}}"><img class="hero" src="{{EMAIL_IMAGE_URL}}" alt="" /></a>
+        <div class="copy">
+          <h2>{{EMAIL_HEADLINE}}</h2>
+          <p>{{EMAIL_BODY}}</p>
+          <a class="btn" href="{{EMAIL_LANDING_URL}}">{{EMAIL_CTA}}</a>
+        </div>
+        <div class="foot">Demo mock-up of a campaign email. Not sent by {{BRAND}}.</div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

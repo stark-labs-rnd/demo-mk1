@@ -1,0 +1,40 @@
+---
+name: demo-scaffold
+description: Demo MK I phase 4. Scaffold the ACES marketing website (pinned create-aces-app, unstyled, Optimization on, no demo content) into the target folder, mint/reuse Contentful API keys, apply the harness templates (seed scripts, scenario, demo panel, fake login, fake channels, QA), and verify it builds.
+---
+
+# Phase 4: Scaffold
+
+`$HARNESS` = `<this skill dir>/../..`.
+
+## Steps
+
+1. Run the scaffold. It reads `CONTENTFUL_*` from the environment, and the tokens never appear on the command line:
+   ```bash
+   node $HARNESS/bin/scaffold.mjs --target $DEMO --brand "<Brand>" [--components Hero,Banner,Lockup]
+   ```
+   It does the following:
+   - Finds or creates the API key "<Brand> demo (MK I)".
+   - Runs `create-aces-app@<pin> --yes --skin none --optimization --no-demo-content`, which builds next to the
+     target and moves in beside `brief.md`, `research/` and `PLAN.md`.
+   - Applies the templates.
+   - Picks a stable dev port and writes `.harness.json`.
+   Pass `--components` for any other components the plan optimizes.
+2. **Wire the demo features** (the templates add files; these edits connect them):
+   - `src/app/layout.tsx`: render `<DemoPanel />` after the footer, inside `<body>`, only when `!isEnabled`
+     (live site). Import it by path: `import { DemoPanel } from "@aces/features/lib/demo/demo-panel";`.
+   - If there's no login (`scenario.json` → `"login": false`), delete `src/app/[lang]/login/` and
+     `src/libs/features/lib/demo/login-cards.tsx`, and remove `/login` from `qa/pages.json`.
+   - Make sure `tsconfig.json` has `"resolveJsonModule": true` (Next's default).
+3. Read `$DEMO/AGENTS.md` (ACES's own guide for this version). It overrides general Next.js knowledge.
+4. Verify:
+   ```bash
+   cd $DEMO && pnpm typecheck && pnpm lint && pnpm build && pnpm exec aces doctor
+   ```
+   `doctor` may warn about content that isn't seeded yet. It must not fail on env, tokens or the model.
+5. Commit everything, including `brief.md`, `research/` (without large screens) and `PLAN.md`:
+   `demo(scaffold): ACES <version> + MK I templates`.
+
+## Exit check
+
+The build passes, `aces doctor` shows no errors, and `pnpm dev` serves `/` on the port in `.harness.json`.

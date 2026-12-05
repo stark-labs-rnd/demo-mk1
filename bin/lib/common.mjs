@@ -1,0 +1,140 @@
+/**
+ * Shared helpers for the harness's bin scripts. Plain Node (>=22), no dependencies.
+ * Never logs secret values.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const HARNESS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+export const manifest = JSON.parse(fs.readFileSync(path.join(HARNESS, "harness.json"), "utf8"));
+
+export const ok = (m) => console.log(`  ✓ ${m}`);
+export const warn = (m) => console.log(`  ! ${m}`);
+export const fail = (m) => console.log(`  ✗ ${m}`);
+export const step = (m) => console.log(`\n▸ ${m}`);
+
+/** Minimal argv parser: --key value, --flag, positional. */
+export const args = (argv = process.argv.slice(2)) => {
+  const out = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith("--")) {
+      const [k, inline] = a.slice(2).split("=");
+      const next = argv[i + 1];
+      if (inline !== undefined) out[k] = inline;
+      else if (next && !next.startsWith("--")) (out[k] = next), i++;
+      else out[k] = true;
+    } else out._.push(a);
+  }
+  return out;
+};
+
+export const slugify = (s) =>
+  String(s).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-");
+
+/** A stable dev port per demo (3100–3899), so demos never share localhost:3000 cookies. */
+export const portFor = (slug) => {
+  let h = 0;
+  for (const c of slug) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return 3100 + (h % 800);
+};
+
+/** Parse a .env file into an object (no expansion). */
+export const readEnvFile = (file) => {
+  if (!fs.existsSync(file)) return {};
+  return Object.fromEntries(
+    fs
+      .readFileSync(file, "utf8")
+      .split("\n")
+      .filter((l) => l.includes("=") && !l.trim().startsWith("#"))
+      .map((l) => [l.slice(0, l.indexOf("=")).trim(), l.slice(l.indexOf("=") + 1).trim().replace(/^["']|["']$/g, "")]),
+  );
+};
+
+/** Upsert KEY=value lines in a .env file without touching the others. */
+export const writeEnvFile = (file, values) => {
+  let text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  for (const [k, v] of Object.entries(values)) {
+    if (v === undefined) continue;
+    const line = `${k}=${v}`;
+    const re = new RegExp(`^${k}=.*$`, "m");
+    text = re.test(text) ? text.replace(re, line) : `${text}${text && !text.endsWith("\n") ? "\n" : ""}${line}\n`;
+  }
+  fs.writeFileSync(file, text, { mode: 0o600 });
+};
+
+/**
+ * Parse a brief (the client-note format): `# Brand`, first URL = domain,
+ * `## Overview`, `## Custom Content Types`, `## Personalization/Optimization`, `## Deployment`.
+ */
+export const parseBrief = (text) => {
+  const lines = text.split("\n");
+  const title = lines.find((l) => /^#\s+/.test(l))?.replace(/^#\s+/, "").trim();
+  const url = text.match(/https?:\/\/[^\s)>\]]+/)?.[0];
+  const sections = {};
+  let current = null;
+  for (const l of lines) {
+    const h = l.match(/^##\s+(.+)/);
+    if (h) {
+      current = h[1].trim().toLowerCase();
+      sections[current] = [];
+    } else if (current) sections[current].push(l);
+  }
+  const pick = (re) => {
+    const key = Object.keys(sections).find((k) => re.test(k));
+    const body = key ? sections[key].join("\n").trim() : "";
+    return body.replace(/<!--[\s\S]*?-->/g, "").trim() || undefined;
+  };
+  const deployment = pick(/deploy/)?.match(/none|vercel-preview|vercel-production|preview|production/i)?.[0]?.toLowerCase();
+  return {
+    brandName: title && !title.includes("{{") ? title : undefined,
+    brandDomain: url && !url.includes("{{") ? url.replace(/[.,]+$/, "") : undefined,
+    overview: pick(/overview/),
+    customContentTypes: pick(/custom content/),
+    optimization: pick(/personali[sz]ation|optimi[sz]ation/),
+    deployment: deployment === "preview" ? "vercel-preview" : deployment === "production" ? "vercel-production" : deployment,
+  };
+};
+
+/** Contentful Management API call. The token is only ever sent to api.contentful.com. */
+export const cma = async (token, method, url, body) => {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const res = await fetch(url.startsWith("http") ? url : `https://api.contentful.com${url}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/vnd.contentful.management.v1+json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (res.status === 429) {
+      await new Promise((r) => setTimeout(r, Number(res.headers.get("x-contentful-ratelimit-reset") || 1) * 1000 + 200));
+      continue;
+    }
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(`${method} ${url.replace(/\?.*/, "")} → ${res.status} ${json.message ?? ""}`);
+      err.status = res.status;
+      throw err;
+    }
+    return json;
+  }
+  throw new Error(`${method} ${url}: rate limited`);
+};
+
+/** Contentful Personalization app definition id (same fallback ACES uses). */
+export const PERSONALIZATION_APP_ID = "4QYnIIKna8TpXegJp3oSBi";
+
+export const personalizationInstalled = async (token, space, env) => {
+  const data = await cma(token, "GET", `/spaces/${space}/environments/${env}/app_installations`);
+  const installed = new Set((data.items ?? []).map((i) => i.sys.appDefinition.sys.id));
+  const named = data.includes?.AppDefinition?.find((d) => /contentful personalization|ninetailed/i.test(d.name ?? ""));
+  return Boolean((named && installed.has(named.sys.id)) || installed.has(PERSONALIZATION_APP_ID));
+};
+
+/** Read/write the demo's harness state file. */
+export const stateFile = (demo) => path.join(demo, ".harness.json");
+export const readState = (demo) => (fs.existsSync(stateFile(demo)) ? JSON.parse(fs.readFileSync(stateFile(demo), "utf8")) : null);
+export const writeState = (demo, patch) => {
+  const next = { ...(readState(demo) ?? {}), ...patch };
+  fs.writeFileSync(stateFile(demo), `${JSON.stringify(next, null, 2)}\n`);
+  return next;
+};

@@ -1,0 +1,11 @@
+{
+  "name": "demo-mk1",
+  "owner": { "name": "Stark Labs" },
+  "plugins": [
+    {
+      "name": "demo-mk1",
+      "source": "./",
+      "description": "Brief → branded ACES marketing-site demo (research, theme, content, Optimization, QA gate, run sheet)."
+    }
+  ]
+}
