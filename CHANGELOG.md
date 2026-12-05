@@ -2,6 +2,10 @@
 
 ## 0.2.0
 
+- **Implementation rules** (`rules/implementation.md`): folder structure (route files only in `src/app`; components
+  and views in `src/libs/cf` or `src/libs/features/lib/<feature>/<part>/`), building a new feature, server vs static
+  vs client components and when, data fetching by context, performance and clean code. The harness decides wherever
+  ACES leaves a choice. New gate check `structure` (no components in `src/app`).
 - **Performance: server components first.** `rules/aces.md` → Performance; the gate's new `rsc` check fails on any
   `"use client"` file a demo added without hooks, handlers or browser APIs; the components and theme skills say how
   (server renders, GET forms over React state, `priority` on the hero image and logo, variable fonts with `block` for

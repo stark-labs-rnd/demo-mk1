@@ -71,12 +71,14 @@ If a stop blocks an unattended run, finish everything that doesn't depend on it,
    No step depends on the order a person clicks things.
 3. **ACES first:** customize an ACES component before you add one, and only add one with `aces component add`.
    See `rules/aces.md`.
-4. **Look in tokens and the skin, not in markup:** follow ACES Restyling. No hex values in TSX.
-5. **Optimization is server-resolved:** no client-side variant swaps on the live site (`rules/optimization.md`).
-6. **Real brand, no fakes that could mislead:** fictional personas, fake social and email pages, and a disclaimer
+4. **Build it right:** `rules/implementation.md`: where code goes (routes in `src/app`, components in `src/libs`),
+   server components first, data fetching by context, clean code. The gate checks `rsc` and `structure`.
+5. **Look in tokens and the skin, not in markup:** follow ACES Restyling. No hex values in TSX.
+6. **Optimization is server-resolved:** no client-side variant swaps on the live site (`rules/optimization.md`).
+7. **Real brand, no fakes that could mislead:** fictional personas, fake social and email pages, and a disclaimer
    in the footer of every fake-channel page ("Demo mock-up, not affiliated with…"). No real people's names or
    photos as personas. See `rules/research.md`.
-7. **Verify by rendering:** a phase isn't done because it builds. Load the pages (the gate does this) and
+8. **Verify by rendering:** a phase isn't done because it builds. Load the pages (the gate does this) and
    look at the screenshots.
 
 ## Definition of done

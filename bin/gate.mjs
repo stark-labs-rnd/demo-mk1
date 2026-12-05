@@ -5,6 +5,7 @@
  *   node bin/gate.mjs --target <dir> [--skip build] [--only playwright]
  *
  *   0. rsc         "use client" only where interaction needs it (files the demo added)
+ *      structure   src/app holds route files only (rules/implementation.md)
  *
  *   1. typecheck   pnpm typecheck
  *   2. lint        pnpm lint
@@ -89,6 +90,34 @@ const clientCheck = () => {
 };
 
 clientCheck();
+
+/** Structure: src/app holds route files only; components and views live in src/libs (rules/implementation.md). */
+const structureCheck = () => {
+  if (!want("structure")) return;
+  step("structure: src/app holds route files only");
+  const t = Date.now();
+  const first = spawnSync("git", ["rev-list", "--max-parents=0", "HEAD"], { cwd: target, encoding: "utf8" }).stdout.trim().split("\n")[0];
+  const scaffold = new Set(first ? spawnSync("git", ["ls-tree", "-r", "--name-only", first], { cwd: target, encoding: "utf8" }).stdout.split("\n") : []);
+  const ROUTE_FILE = /^(page|layout|route|not-found|error|global-error|loading|template|default|services|preview|robots|sitemap|manifest|icon|apple-icon|opengraph-image|twitter-image)\.(tsx?|png|svg|ico|jpg)$|\.css$/;
+  const offenders = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(path.join(target, dir), { withFileTypes: true })) {
+      const rel = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (e.name.startsWith("_") && !scaffold.has(rel)) offenders.push(`${rel}/ (private folder: move its components to src/libs)`);
+        walk(rel);
+      } else if (!scaffold.has(rel) && !ROUTE_FILE.test(e.name)) offenders.push(rel);
+    }
+  };
+  walk("src/app");
+  const passed = offenders.length === 0;
+  const tail = passed ? "src/app holds route files only." : `Not route files (move to src/libs/features or src/libs/cf):\n${offenders.map((o) => `  ${o}`).join("\n")}`;
+  results.push({ key: "structure", passed, seconds: Math.round((Date.now() - t) / 1000), tail });
+  (passed ? ok : fail)(`structure ${passed ? "passed" : "FAILED"}`);
+  if (!passed) console.log(tail);
+};
+
+structureCheck();
 run("typecheck", "pnpm", ["typecheck"]);
 run("lint", "pnpm", ["lint"]);
 run("sync", "pnpm", ["exec", "aces", "sync", "--check"]);

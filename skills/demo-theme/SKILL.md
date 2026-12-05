@@ -19,7 +19,8 @@ description: Demo MK I phase 6. Restyle the unstyled ACES site to the client bra
    lockup, demo), targeting `[data-slot]` / `[data-variant]`. Import them in the order the template's `styles.css`
    documents. Get the slot names from the DOM.
 4. **Chrome:** if the brand's header or footer layout differs from ACES's, use the `render` prop on
-   `HeaderServer` / `FooterServer`. Logos come from the Apps entry, which gets seeded later; until then, the
+   `HeaderServer` / `FooterServer` with a server component in `src/libs/features/lib/brand/header/render.tsx`
+   (`BrandHeader`; ACES's nav, search and drawer are its client islands). Logos come from the Apps entry, which gets seeded later; until then, the
    header shows the app name.
 5. **Metadata:** `aces.config.ts` → site name, description, URL. Use `src/app/icon.svg` or `favicon.ico` from research.
 6. Check it: run `pnpm dev`, open Home and one inner page at 1440px and 390px, and compare with

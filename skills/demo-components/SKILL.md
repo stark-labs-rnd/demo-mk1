@@ -5,7 +5,8 @@ description: Demo MK I phase 7. Make the components in PLAN.md - customize ACES 
 
 # Phase 7: Components
 
-`$HARNESS` = `<this skill dir>/../..`. Rules: `$HARNESS/rules/aces.md`. Conventions: `$DEMO/AGENTS.md`.
+`$HARNESS` = `<this skill dir>/../..`. Rules: `$HARNESS/rules/aces.md` and `$HARNESS/rules/implementation.md`
+(folder structure, server first, data fetching, clean code). Conventions: `$DEMO/AGENTS.md`.
 
 ## For each row in PLAN.md → Components
 
@@ -17,7 +18,7 @@ description: Demo MK I phase 7. Make the components in PLAN.md - customize ACES 
   3. Render them in `render.tsx`, including `ContentfulLivePreview.getProps({ entryId, fieldId, locale })` on each
      editable element.
   4. Run `pnpm exec aces models export`.
-- **Server first:** every render stays a server component (no `"use client"`; `rules/aces.md` → Performance).
+- **Server first:** every render stays a server component (no `"use client"`; `rules/implementation.md` § 3).
   Interaction goes in a small client child, or better, plain HTML (a GET form).
 - **New:**
   ```bash

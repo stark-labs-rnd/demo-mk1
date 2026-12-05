@@ -14,7 +14,9 @@ description: Demo MK I phase 8. Build the brief's custom content types into the 
 pnpm exec aces page add "<Name>" --listing [--path <segment>] [--body richText|<pageBody>]
 ```
 Then add the structured fields in `setup-models.mjs`, query them in the generated route's services, and lay out
-the detail page the way the brand does (`research/content/types/<type>.md` and screens).
+the detail page the way the brand does (`research/content/types/<type>.md` and screens). The view is a server
+component in `src/libs/features/lib/<type-plural>/<type>-view/render.tsx`, used by both the route's `page.tsx` and
+`preview.tsx`; the route files only fetch and compose (`rules/implementation.md`).
 
 **Shared** (FAQs, features, amenities): use `upsertType` in `setup-models.mjs` with the 🌐 prefix in the name,
 reference it from components or pages, and render it where the plan says.
