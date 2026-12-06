@@ -16,7 +16,7 @@ the Contentful Personalization app installed and the environment connected to th
 
 In the target folder, a git repo containing:
 
-- An ACES marketing website: unstyled base, restyled to the brand, with Optimization installed.
+- An ACES Brand Site (the marketing-site template): unstyled base, restyled to the brand, with Optimization installed.
 - Content seeded from research on the brand's own site: pages, custom content types, and images with a source log.
 - Optimization, in this priority order (unless the brief says otherwise):
   1. **Persona:** a trait personalizes Home, with a fake login and fake users if the brand has a login.

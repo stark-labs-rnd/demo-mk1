@@ -11,7 +11,7 @@
  *   2. lint        pnpm lint
  *   3. sync        pnpm exec aces sync --check
  *   4. build       pnpm build
- *   5. doctor      pnpm exec aces doctor
+ *   5. doctor      pnpm exec aces doctor (fails when the Experience API can't serve the environment)
  *   6. playwright  next start on the demo's port → pnpm qa (smoke, preview, optimization, mobile)
  *
  * Exits 1 if any check fails. Screenshots land in qa/test-results/ for the qa agent.
@@ -83,7 +83,7 @@ const clientCheck = () => {
   const passed = offenders.length === 0;
   const tail = passed
     ? `No unnecessary client components (${framework} framework file(s) from the scaffold not checked).`
-    : `"use client" without hooks, handlers or browser APIs (make them server components, or mark // client: <reason>; a cf ui.tsx from `aces component add` starts with "use client": remove it):\n${offenders.map((o) => `  ${o}`).join("\n")}`;
+    : `"use client" without hooks, handlers or browser APIs (make them server components, or mark // client: <reason>; a cf ui.tsx from \`aces component add\` starts with "use client": remove it):\n${offenders.map((o) => `  ${o}`).join("\n")}`;
   results.push({ key: "rsc", passed, seconds: Math.round((Date.now() - t) / 1000), tail });
   (passed ? ok : fail)(`rsc ${passed ? "passed" : "FAILED"}`);
   if (!passed) console.log(tail);

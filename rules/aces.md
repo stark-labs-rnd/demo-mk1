@@ -6,8 +6,10 @@ framework's APIs and conventions. Read it after scaffolding. This file adds the 
 
 ## Scaffold settings (from `harness.json`)
 
-- Template `marketing-website`, skin `none` (Unstyled), Optimization on, and `--no-demo-content`. The harness
-  seeds its own content, so ACES's demo entries never show up in the client's space.
+- Template `brand-site` (Brand Site; it was `marketing-website` before ACES 1.5), skin `none` (Unstyled),
+  Optimization on, and `--no-demo-content`. The harness seeds its own content, so ACES's demo entries never show up
+  in the client's space. Not `none`: the None template is plumbing only (no pages, components or UI) and is for apps,
+  not marketing sites.
 - Optimized at scaffold: Hero, Banner, Lockup. Add more with `pnpm exec aces component add-optimization <Name>`.
 - App ID is the demo's slug.
 
@@ -23,7 +25,8 @@ framework's APIs and conventions. Read it after scaffolding. This file adds the 
    `pnpm exec aces models export`.
 4. **New component:** only for content ACES has no shape for (a store locator, a size-guide card grid, a
    pricing table). Use `pnpm exec aces component add "<Name>" --description "…" --optimization|--no-optimization`,
-   then fill in the generated files the way `AGENTS.md` describes.
+   then fill in the generated files the way `AGENTS.md` describes. Type acronyms in capitals (`"FAQ List"`): the
+   title keeps them, the code names don't (`CfFaqList`).
 
 Record every decision in `PLAN.md` → Components, with the source UI it copies (a page URL and its screenshot in `research/`).
 
@@ -59,6 +62,13 @@ pnpm exec aces models export         # contentful/models.json matches the space
 pnpm exec aces sync                  # registries + page body rules
 pnpm exec aces sync --contentful     # push page body rules + Live Preview URLs
 ```
+
+## Optimization degrades to the baseline
+
+Since ACES 1.5, when the Experience API can't serve the environment (not connected to a data bucket, a connection
+still going live, an outage), the root and optimized blocks render the baseline and log one warning instead of
+failing the page. So a missing connection no longer shows as an error on the site: `aces doctor` fails its
+**Experience API** check instead, and the QA gate fails on it. Fix the connection (environment phase), never the code.
 
 ## Never
 
