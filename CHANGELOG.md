@@ -2,6 +2,18 @@
 
 ## 0.2.0
 
+- **ACES 1.5.0.** Framework pin `create-aces-app@1.5.0`, template `brand-site` (ACES renamed `marketing-website` to
+  Brand Site; the old name still works but prints a note). The new None template is plumbing only and isn't used.
+  The cf component layout is unchanged from 1.4. New in the rules and skills:
+  - **Optimization degrades to the baseline.** An Experience API that can't serve the environment no longer 500s;
+    the site shows the baseline and logs one warning. `aces doctor` fails its new **Experience API** check, so the
+    gate catches it. The scaffold and optimization skills say to fix the data bucket connection (environment
+    phase), not the demo code.
+  - Component names keep acronyms typed in capitals (`"FAQ List"` → title "FAQ List", code `CfFaqList`).
+  - Verified with the 1.5 CLI in a scratch Brand Site: scaffold → `aces component add` → rsc flags `ui.tsx` →
+    rule applied → rsc, structure, typecheck, lint and sync --check pass.
+- **Fix: `bin/gate.mjs` didn't parse** (unescaped backticks in the rsc message, from the 1.4.0 change), so the gate
+  couldn't run.
 - **ACES 1.4.0.** Framework pin `create-aces-app@1.4.0`. Rules and skills use the 1.4 cf layout: `index.tsx` (the
   `Cf<Name>` entry point with `render` = server | client | ui | skeleton), `server.tsx`, `client.tsx`, `ui.tsx` (was
   `render.tsx`), `services.ts`, `skeleton.tsx`. The harness removes the `"use client"` the scaffold puts on `ui.tsx`

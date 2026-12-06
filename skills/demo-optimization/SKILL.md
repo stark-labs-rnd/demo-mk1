@@ -38,6 +38,9 @@ priority, persona login).
    pnpm qa -- --grep "persona|intent|outbound|abtest|baseline"
    ```
    If a variant doesn't show:
+   - Is the environment connected to the data bucket? Since ACES 1.5 an unreachable Experience API renders the
+     baseline everywhere and logs one server warning instead of a 500, so this looks like "no variant". `aces doctor`
+     → **Experience API** says; fix it in the environment phase.
    - Are the experience **and** its baseline published?
    - Is the audience rule shape correct?
    - Is the profile stale? (Reset the visitor.)
