@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Fix: an unfilled brief parsed as real answers.** `parseBrief` read template placeholders as input: a blank
+  brief reported the domain `https://www.brand-domain.com/}}`, an overview and optimization instructions, and the
+  Deployment options line (`none | git | vercel … "public" …`) parsed as a public Vercel deploy. Placeholder-only lines
+  and comments are now ignored, the URL is read outside placeholders, and the old options line counts as no choice.
+  The template's Deployment line is now a placeholder (empty = none). Found when the Notes suit started creating
+  briefs from `templates/brief.md`.
+
 ## 0.2.0
 
 - **ACES 1.5.0.** Framework pin `create-aces-app@1.5.0`, template `brand-site` (ACES renamed `marketing-website` to
