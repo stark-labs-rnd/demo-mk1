@@ -64,14 +64,27 @@ export const writeEnvFile = (file, values) => {
   fs.writeFileSync(file, text, { mode: 0o600 });
 };
 
+const PLACEHOLDER = /\{\{[\s\S]*?\}\}/g;
+/** A template line nobody filled in: only {{placeholders}} plus list/heading punctuation. */
+const isPlaceholderLine = (l) => l.includes("{{") && !l.replace(PLACEHOLDER, "").replace(/[-*+#>:.,;|()\s]/g, "");
+/** The template's deployment options line ("none | git | vercel …"), left as is = no choice made. */
+const isDeployOptions = (t) => /none\s*\|\s*git\s*\|\s*vercel/i.test(t);
+
 /**
  * Parse a brief (the client-note format): `# Brand`, first URL = domain,
  * `## Overview`, `## Custom Content Types`, `## Personalization/Optimization`, `## Deployment`.
+ * Lines that are only {{placeholders}} (an unfilled template) and HTML comments are ignored.
  */
-export const parseBrief = (text) => {
+export const parseBrief = (raw) => {
+  // Unfilled template parts are not answers: drop comments and placeholder-only lines before reading anything.
+  const text = raw
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .split("\n")
+    .filter((l) => !isPlaceholderLine(l))
+    .join("\n");
   const lines = text.split("\n");
   const title = lines.find((l) => /^#\s+/.test(l))?.replace(/^#\s+/, "").trim();
-  const url = text.match(/https?:\/\/[^\s)>\]]+/)?.[0];
+  const url = text.replace(PLACEHOLDER, "").match(/https?:\/\/[^\s)>\]]+/)?.[0];
   const sections = {};
   let current = null;
   for (const l of lines) {
@@ -87,7 +100,8 @@ export const parseBrief = (text) => {
     return body.replace(/<!--[\s\S]*?-->/g, "").trim() || undefined;
   };
   const project = pick(/^project/)?.split("\n").map((l) => l.replace(/^[-*\s]+/, "").trim()).find(Boolean);
-  const deployText = pick(/deploy/)?.toLowerCase() ?? "";
+  const deployRaw = pick(/deploy/)?.toLowerCase() ?? "";
+  const deployText = isDeployOptions(deployRaw) ? "" : deployRaw;
   const deployment = /vercel/.test(deployText) ? "vercel" : /git/.test(deployText) ? "git" : deployText ? "none" : undefined;
   const deployExposure = /public/.test(deployText) ? "public" : /protect|private/.test(deployText) ? "protected" : undefined;
   return {
