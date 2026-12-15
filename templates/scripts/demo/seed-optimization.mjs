@@ -22,11 +22,22 @@ const condition = (a) => {
     return { type: "page", count: String(a.path.count ?? 1), key: "", value: "", operator: "greaterThanInclusive", conditions: [{ key: pathKey, operator: a.path.operator ?? "contains", value: a.path.value }] };
   if (a.utmCampaign)
     return { type: "page", count: "1", key: "", value: "", operator: "greaterThanInclusive", conditions: [{ key: utmKey, operator: "equal", value: a.utmCampaign }] };
-  if (a.location) return { type: "location", count: "1", key: a.location.key ?? "region", operator: "equal", value: a.location.value, conditions: [] };
+  if (a.location) return locationCondition(a.location.key, a.location.value);
   if (a.rules) return null; // raw nt_rules given
   throw new Error(`Unknown audience rule: ${JSON.stringify(a)}`);
 };
-const rules = (a) => (a.rules ? a.rules : { any: [{ all: [condition(a)] }] });
+const locationCondition = (key = "region", value) => ({ type: "location", count: "1", key, operator: "equal", value, conditions: [] });
+/**
+ * Geolocation: ONE location key, one condition per value, OR'd ({ locations: { key: "region", values: [...] } }).
+ * "NYC tri-state" = region New York OR New Jersey OR Connecticut. No extra country/city conditions unless the
+ * brief names them (rules/optimization.md → Geolocation).
+ */
+const rules = (a) =>
+  a.rules
+    ? a.rules
+    : a.locations
+      ? { any: a.locations.values.map((v) => ({ all: [locationCondition(a.locations.key, v)] })) }
+      : { any: [{ all: [condition(a)] }] };
 
 /* ----------------------------------------------------------- Dynamic Tags */
 for (const t of S.mergeTags ?? []) {

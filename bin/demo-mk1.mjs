@@ -10,7 +10,7 @@
  *                [--no-agent] [--json] [--permission-mode <mode>] [--dry-run: print the Claude Code command]
  *   demo-mk1 resume [--target dir] [--unattended]   continue a build from its first unfinished phase
  *   demo-mk1 status [--target dir]                  phases and the demo's space
- *   demo-mk1 deploy [--target dir] [--git] [--vercel] [--owner o] [--scope team] [--public --approve-public]
+ *   demo-mk1 deploy [--target dir] [--git] [--vercel --approve-public] [--owner o] [--scope team]
  *                                                   GitHub and/or Vercel (after the QA gate), two Live Previews
  *   demo-mk1 preflight | env | scaffold | gate …    the phase scripts (same flags as bin/<script>.mjs)
  *   demo-mk1 reset [--target dir]                   reset the demo's content and visitor state
@@ -158,6 +158,9 @@ const cmdNew = async () => {
     if (!text.includes(domain)) text = text.replace(/^(# .+\n)/, `$1\n${domain}\n`);
     fs.writeFileSync(briefOut, text);
   }
+  // Deployment comes from the same parser preflight uses, reading the brief the demo actually has (a re-run
+  // without --brief keeps the brief.md already in the folder, so its Deployment line still counts).
+  const kept = parseBrief(fs.readFileSync(briefOut, "utf8"));
   writeState(target, {
     harness: `${manifest.name}@${manifest.version}`,
     framework: `aces@${manifest.framework.version}`,
@@ -166,8 +169,8 @@ const cmdNew = async () => {
     slug,
     domain,
     environment: env.CONTENTFUL_ENVIRONMENT || "master",
-    deploy: a.deploy || brief.deployment || env.HARNESS_DEPLOY || "none",
-    deployExposure: brief.deployExposure || env.HARNESS_DEPLOY_EXPOSURE || "protected",
+    deploy: a.deploy || brief.deployment || kept.deployment || env.HARNESS_DEPLOY || "none",
+    deployExposure: "public", // Vercel deploys are always public
     ...(org ? { organization: org } : {}),
     attended: !unattended,
     phases: { ...(existing?.phases ?? {}) },
@@ -236,7 +239,7 @@ const help = () => {
                [--org <id>] [--space <empty id>] [--unattended] [--allow-create-space] [--no-agent] [--json]
   demo-mk1 resume [--target <dir>] [--unattended]
   demo-mk1 status [--target <dir>]
-  demo-mk1 deploy [--git] [--vercel] [--owner <o>] [--scope <team>] [--public --approve-public]
+  demo-mk1 deploy [--git] [--vercel --approve-public] [--owner <o>] [--scope <team>]   (Vercel is always public)
   demo-mk1 preflight | env | scaffold | gate [flags]
   demo-mk1 reset [--target <dir>]
 

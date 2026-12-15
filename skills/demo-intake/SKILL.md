@@ -38,7 +38,7 @@ description: Demo MK I phase 1. Collect the build inputs (brand, domain, overvie
 5. **State:** write `$DEMO/.harness.json`:
    ```json
    { "harness": "demo-mk1@<version>", "framework": "aces@<version>", "brand": "…", "project": "marketing-site",
-     "slug": "<brand>-<project>", "environment": "master", "deploy": "none", "attended": true, "phases": { "intake": "done" } }
+     "slug": "<brand>-<project>", "environment": "master", "deploy": "<from the brief's Deployment: none | git | vercel>", "attended": true, "phases": { "intake": "done" } }
    ```
 
    Never write `space` here: only the environment phase records a space, after checking it's new or empty.

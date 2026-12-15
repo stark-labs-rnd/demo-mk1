@@ -31,7 +31,7 @@
       "brief": "## Project",
       "env": "HARNESS_PROJECT",
       "default": "marketing-site",
-      "note": "names the demo <brand>-<project>: its space, folder, app id and API key (one brand, many demos)"
+      "note": "names the demo <brand>-<project>: its folder, app id and API key, and its space as a nice name (\"ASPCA Marketing Site\"); one brand, many demos"
     },
     "overview": {
       "required": false,
@@ -61,7 +61,7 @@
     "gitOwner": {
       "required": false,
       "env": "HARNESS_GIT_OWNER",
-      "note": "GitHub user or org for the repo <brand>-<project>; default: the signed-in gh user"
+      "note": "GitHub user or org for the repo <brand>-<project>; required when attended (ask), unattended default: the signed-in gh user"
     },
     "gitVisibility": {
       "required": false,
@@ -75,18 +75,15 @@
     "vercelScope": {
       "required": false,
       "env": "VERCEL_SCOPE",
-      "note": "Vercel team slug; default: the CLI's current scope"
+      "note": "Vercel team slug; required when attended (ask), unattended default: the CLI's current scope"
     },
     "deployExposure": {
       "required": false,
-      "brief": "## Deployment (\"public\")",
-      "env": "HARNESS_DEPLOY_EXPOSURE",
-      "default": "protected",
+      "default": "public",
       "values": [
-        "protected",
         "public"
       ],
-      "note": "public needs approval: an attended yes or HARNESS_ALLOW_PUBLIC_DEPLOY=1"
+      "note": "Vercel deploys are always public (no Deployment Protection). Each one needs approval: an attended yes (--approve-public) or HARNESS_ALLOW_PUBLIC_DEPLOY=1"
     },
     "githubToken": {
       "required": false,
@@ -109,7 +106,7 @@
     "spaceId": {
       "required": false,
       "env": "CONTENTFUL_SPACE_ID",
-      "note": "absent: the environment phase creates the space <brand>-<project> (with approval). Given: used only if it's empty"
+      "note": "absent: the environment phase creates the space (nice name of <brand>-<project>, with approval). Given: used only if it's empty"
     },
     "organizationId": {
       "required": false,

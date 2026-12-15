@@ -10,7 +10,7 @@ Demo panel and login page (UI), the fake social and email pages (links), and `qa
 ## Which scenarios
 
 - If the brief has `## Personalization/Optimization`, it decides. Map each use case onto the scenario kinds
-  below, or add a kind such as geolocation, which has to be built yourself.
+  below (including `location` for geolocation). Only a use case none of them covers needs a new kind.
 - Otherwise, use the **default playbook, in priority order**. Experience priority on a shared baseline is
   persona, then campaign, then intent: the first match wins, and `nt_experiences` is ordered that way.
 
@@ -20,6 +20,7 @@ Demo panel and login page (UI), the fake social and email pages (links), and `qa
 | 2 | `intent` | page view, path `contains` (or `equal`) `/<category>`, count ≥ 1 | Visit the category page, then go back to Home | Home hero or a section that points back to that category |
 | 3 | `outbound` | page event, `utm_campaign = <slug>` | `/demo/social.html` and `/demo/email.html` link to `/?utm_source=…&utm_medium=…&utm_campaign=<slug>` | Home hero matches the campaign creative |
 | 4 | `abtest` | none (all visitors), `nt_experiment`, 50/50 | Any visitor. Reset visitor to re-roll | Bottom-of-Home CTA banner: "Contact us" vs "Learn more" |
+| — | `location` (when the brief asks for geolocation; usually in place of `persona`) | location `region` is one of the values, OR'd (see Geolocation) | Demo panel or command center → **Visitor location** → a place | What the brief names: Home hero, local services, news, nav |
 
 The baseline is what every visitor sees when no audience matches. The preview panel's **Reset Profile** (Draft Mode)
 and the Demo panel's **Reset visitor** (live site) return to it. No "All Visitors" audience is needed.
@@ -40,6 +41,26 @@ Pick **real** scenarios from the research: a current campaign, a high-value cate
 - No login on the brand's site: there's no `/login` page. The Demo panel's persona switch does the same identify.
 - Persona data, including a short profile overview the presenter can read out, lives only in `scenario.json`.
 
+## Geolocation
+
+- **Set-up:** `aces.config.ts` → `features.optimization.location: "profile"`, so the Experience API never geolocates
+  the server. The visitor's place comes from the Demo panel's location switch: `POST /api/demo/visitor`
+  `{ action: "location", location: "<key>" }` → `setVisitorLocation` (visitor.ts) sends a page event with
+  `context.location` and `options.location`, sets `ctfl-opt-aid` and `demo-location`, and the page reloads.
+- **Places:** `scenario.json` → `locations`: every place inside the audience (one per OR'd value) plus one outside,
+  each with `inAudience: true|false`. The Demo panel and `/command-center` list them; `qa/optimization.spec.ts`
+  checks each one matches (or doesn't).
+- **Rule shape: ONE location key, one condition per value, OR'd.** "NYC tri-state" means
+  `any[ region = New York, region = New Jersey, region = Connecticut ]`. In `scenario.json`:
+  `"audience": { "locations": { "key": "region", "values": ["New York", "New Jersey", "Connecticut"] } }`
+  (`seed-optimization.mjs` builds the `any` list). **Don't add country or city conditions** to each branch unless the
+  brief names them: stacking keys was wrong in the ASPCA build and had to be redone by hand.
+- **AND vs OR wording:** briefs say "AND" loosely ("NY and NJ and CT"). Combining places is OR. If the brief's wording
+  could mean either (all conditions at once vs any of the places), ask when attended; unattended, use OR and write
+  the assumption in `PLAN.md`.
+- **Scenario:** `kind: "location"`, `trigger: { how, location: "<key of a place inside>" }`, `expect` as usual. The
+  command center gives it location buttons (no trigger link).
+
 ## Rule JSON (`nt_audience.nt_rules`)
 
 `nt_rules = { any: [ { all: [condition, …] }, … ] }`. The shapes below have been checked against the Experience API:
@@ -58,7 +79,8 @@ Pick **real** scenarios from the research: a current campaign, a high-value cate
                         label: "Campaign Name", useOnce: true,
                         category: { name: "utm_parameter", label: "UTM Parameter", type: "string" } },
                  operator: "equal", value: "<slug>" }] }
-// location (needs features.optimization.location: "profile" and a site-provided location)
+// location (needs features.optimization.location: "profile" and a site-provided location). One per value, each in
+// its own `all` branch, OR'd by `any` (see Geolocation)
 { type: "location", count: "1", key: "region", operator: "equal", value: "New Jersey", conditions: [] }
 ```
 
@@ -96,11 +118,19 @@ but groups experiences by the linked audience entry's `sys.id`; any other id put
 
 
 The Contentful Personalization preview panel (the audience and variant switcher, `<ctfl-opt-preview-panel>`) is part of
-every demo. ACES loads it in Draft Mode, which is what Contentful Live Preview opens.
+every demo, **in Draft Mode and on the live site** (Mike's rule: presenters switch audiences on the deployed site with
+it). ACES 1.5 loads it only in Draft Mode, which is what Contentful Live Preview opens.
 
 - Keep `aces.config.ts` → `features.optimization.previewPanel: true`.
 - It must work in **both** Live Preview environments: "ACES Live Preview" (local dev) and "Production (Vercel)" once the
   demo is deployed. `qa/preview.spec.ts` asserts it attaches; run it against production too
   (`DEMO_BASE_URL=<production url> pnpm exec playwright test -c qa/playwright.config.ts qa/preview.spec.ts`).
-- On the public site variants are resolved on the server, so the panel isn't shown there. Presenters switch audiences
-  on the live site with the fake sign-in, the UTM links and Reset visitor (all on `/command-center`).
+- **On the live site too.** Mounting the panel isn't enough: live variants resolve on the server, and the panel's
+  overrides live only in the browser (`__ctfl_opt_preview_overrides__`), so toggling an audience changes nothing. Until
+  ACES supports it, apply the workaround in the scaffold phase:
+  `git apply $HARNESS/rules/reference/live-preview-panel.patch` (made against ACES 1.5.0's `src/libs/features/lib/optimization`;
+  if it doesn't apply, port it by hand). It mounts `LivePreviewPanel` + a bridge in the live root (`root.tsx`,
+  `live-panel-bridge.tsx`, `preview-overrides.ts`) that mirrors the overrides into the `aces-opt-preview-overrides`
+  cookie and refreshes; `OptimizedBlock` (server) and `useOptimizedNested` render the overridden variant; Reset visitor
+  clears the cookie. Log it in `FINDINGS.md` as Framework, marked `FINDINGS: <n>` in code. `qa/preview.spec.ts` checks the panel attaches on the live site and that an
+  override changes the server HTML.

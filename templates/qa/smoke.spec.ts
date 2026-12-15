@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 
 /** Every page in qa/pages.json: 200, no console errors, no loading skeletons left, no ACES/placeholder copy. */
-const { pages } = JSON.parse(fs.readFileSync(path.join(__dirname, "pages.json"), "utf8")) as { pages: string[] };
+const { pages } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "pages.json"), "utf8")) as { pages: string[] };
 
 const IGNORED = [/Download the React DevTools/, /favicon/i];
 

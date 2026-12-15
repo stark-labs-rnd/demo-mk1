@@ -49,6 +49,8 @@ export interface CcScenario {
   how?: string;
   expect?: string;
   persona?: string;
+  /** Location scenario: the demo location key its trigger uses (highlighted on the card). */
+  location?: string;
   links: CcLink[];
   contentful: CcLink[];
 }
@@ -108,7 +110,8 @@ export const getCommandCenter = (): CommandCenterData => {
         site: true,
       });
       links.push({ label: "Fake email", url: "/demo/email.html", site: true });
-    } else if (s.trigger?.url) {
+    } else if (s.trigger?.url && s.kind !== "location") {
+      // A location scenario's trigger is the location switch (its own buttons on the card), never a link.
       links.push({
         label:
           s.kind === "intent"
@@ -154,7 +157,9 @@ export const getCommandCenter = (): CommandCenterData => {
       a.description ??
       (a.trait
         ? `Trait ${a.trait.key} = ${a.trait.value}`
-        : a.utmCampaign
+        : a.locations
+          ? `${a.locations.key ?? "region"} is ${a.locations.values.join(" or ")}`
+          : a.utmCampaign
           ? `utm_campaign = ${a.utmCampaign}`
           : s.kind === "abtest"
             ? "All visitors, 50/50"
@@ -170,6 +175,7 @@ export const getCommandCenter = (): CommandCenterData => {
       how: s.trigger?.how ?? s.hypothesis,
       expect,
       persona: s.persona,
+      location: s.trigger?.location,
       links,
       contentful,
     };

@@ -11,8 +11,9 @@
  *      - The space recorded in <target>/.harness.json for this demo name: resumed as is.
  *      - --space / CONTENTFUL_SPACE_ID: used only if it's EMPTY (no content types, entries or assets besides
  *        Personalization's nt_* types). The harness never builds into a space that already has models or content.
- *      - Otherwise a new space named <brand>-<project> in the organization (--org / CONTENTFUL_ORGANIZATION_ID, or
- *        the token's only one). If that name is already taken, it stops: pick another --project.
+ *      - Otherwise a new space in the organization (--org / CONTENTFUL_ORGANIZATION_ID, or the token's only one),
+ *        with the nice name of <brand>-<project>: capital case, spaces for dashes ("ASPCA Marketing Site").
+ *        If that name (or the old slug name) is already taken, it stops: pick another --project.
  *        It only creates with --create; without it, it reports what it would create and exits 3.
  *   2. API key "<brand>-<project> (Demo MK I)": the Delivery and Preview tokens the scaffold uses.
  *   3. Contentful Personalization app: installed (this accepts the Marketplace terms for the app).
@@ -28,7 +29,7 @@ import path from "node:path";
 
 import {
   args, cma, fail, HARNESS, ok, p13n, PERSONALIZATION, PERSONALIZATION_APP_ID, personalizationInstalled,
-  personalizationToken, DEFAULT_PROJECT, demoName, readState, spaceContents, step, warn, writeState,
+  personalizationToken, DEFAULT_PROJECT, demoName, readState, spaceContents, spaceName, step, warn, writeState,
 } from "./lib/common.mjs";
 
 const a = args();
@@ -95,14 +96,15 @@ if (space) {
         organizations: orgs.map((o) => ({ id: o.sys.id, name: o.name })),
       });
   }
-  const name = slug;
+  const name = spaceName(slug, brand);
+  // Older demos named the space by its slug: either name counts as taken.
   const existing = (await cma(token, "GET", "/spaces?limit=1000")).items.find(
-    (s) => s.name === name && s.sys.organization?.sys.id === org,
+    (s) => (s.name === name || s.name === slug) && s.sys.organization?.sys.id === org,
   );
   if (existing)
     finish(2, {
       needs: [
-        `a space named "${name}" already exists (${existing.sys.id}). It's never reused or overwritten: resume it from its own ` +
+        `a space named "${existing.name}" already exists (${existing.sys.id}). It's never reused or overwritten: resume it from its own ` +
           `demo folder (its .harness.json), or give this demo another --project (e.g. ${slug}-2)`,
       ],
     });

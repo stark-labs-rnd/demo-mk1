@@ -19,13 +19,23 @@ export const image = async (key, { file, url, alt, title }) => {
   return upsertEntry("image", key, { internalTitle: `Image | ${title ?? alt}`, image: { $asset: key }, altText: alt });
 };
 
-/** 🌐 Internal Link to a page key, or 🌐 External Link for a URL. Returns the link id. */
-export const link = async (target) =>
-  target.startsWith("http") || target.startsWith("/")
-    ? upsertEntry("externalLink", target, { internalTitle: `Link | ${target}`, url: target, openInNewTab: target.startsWith("http") })
-    : upsertEntry("internalLink", target, { internalTitle: `Link | ${target}`, page: entryLink(pageId(target)) });
+/**
+ * A link entry. Returns its id.
+ *   "pricing"             → 🌐 Internal Link to the page with that key
+ *   "<type>:<key>"        → 🌐 Internal Link to a routed page type ("localHub:nyc", "article:spring-gala")
+ *   "https://…"           → 🌐 External Link (new tab). Its URL validation accepts only https:, mailto: and tel:,
+ *   "mailto:…" / "tel:…"     so site paths ("/about") are never External Links: link the page instead.
+ */
+export const link = async (target) => {
+  if (/^(https:|mailto:|tel:)/.test(target))
+    return upsertEntry("externalLink", target, { internalTitle: `Link | ${target}`, url: target, openInNewTab: target.startsWith("https:") });
+  if (target.startsWith("/") || target.startsWith("http:"))
+    throw new Error(`link("${target}"): use a page key or "<type>:<key>" for site pages (External Link accepts only https:, mailto:, tel:)`);
+  const [type, key] = target.includes(":") ? target.split(/:(.*)/s) : ["page", target];
+  return upsertEntry("internalLink", target, { internalTitle: `Link | ${target}`, page: entryLink(type === "page" ? pageId(key) : idOf(type, key)) });
+};
 
-/** 🔷 Button. `to` = page key ("home", "pricing"), "/path" or "https://…". */
+/** 🔷 Button. `to` = see link(): a page key, "<type>:<key>" or "https://…". */
 export const button = async (key, title, to, style = "Primary") =>
   upsertEntry("button", key, { internalTitle: `Button | ${title}`, title, link: entryLink(await link(to)), buttonStyle: style });
 

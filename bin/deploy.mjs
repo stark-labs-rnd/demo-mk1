@@ -2,8 +2,9 @@
 /**
  * Deploy phase: push the demo to GitHub and/or deploy it on Vercel.
  *
- *   node bin/deploy.mjs --target <dir> [--git] [--vercel] [--owner <github owner>] [--visibility private|public]
- *                       [--scope <vercel team>] [--public --approve-public] [--no-previews] [--connect-git] [--json]
+ *   node bin/deploy.mjs --target <dir> [--git] [--vercel --approve-public] [--owner <github owner>]
+ *                       [--visibility private|public] [--scope <vercel team>] [--no-previews] [--connect-git] [--json]
+ *   node bin/deploy.mjs --help
  *
  * Credentials come from the workspace, never from the prompt: `gh` / `vercel` CLI logins, or GH_TOKEN and
  * VERCEL_TOKEN in the environment. Tokens are only ever passed through the environment and stdin.
@@ -12,12 +13,15 @@
  *   - Only after the QA gate passed (qa/report.md "QA gate: PASSED", no failing brand review) and with a clean tree.
  *   - Never pushes .env.local or any value from it (scans tracked files first).
  *   - GitHub: creates <owner>/<slug> (private by default) or pushes to the demo's own `origin`. Refuses an
- *     existing repo of that name that isn't this demo's origin.
+ *     existing repo of that name that isn't this demo's origin. Attended runs need an explicit --owner
+ *     (or HARNESS_GIT_OWNER); unattended runs fall back to the signed-in gh user.
  *   - Vercel: creates project <slug> in the scope, or reuses the one linked in .vercel/. Refuses an existing
- *     project of that name it didn't link. Sets the site's env vars from .env.local, except the management token
- *     (the site never needs it at runtime). Deploys to production.
- *   - Exposure: protected (Vercel Authentication on all deployments) unless --public, which also needs
- *     --approve-public (an attended yes, or HARNESS_ALLOW_PUBLIC_DEPLOY=1 for an unattended run).
+ *     project of that name it didn't link. Attended runs need an explicit --scope (or VERCEL_SCOPE). Sets the
+ *     site's env vars from .env.local, except the management token (the site never needs it at runtime);
+ *     NEXT_PUBLIC_* values are added as type config (the CLI refuses credential-looking ones otherwise), and a
+ *     missing required var stops the deploy. Deploys to production.
+ *   - Exposure: Vercel deploys are always PUBLIC (Vercel Authentication off; checked with an unauthenticated
+ *     request). So --vercel needs --approve-public: an attended yes, or HARNESS_ALLOW_PUBLIC_DEPLOY=1 unattended.
  *   - Live Preview: "ACES Live Preview" stays on local dev; a second preview environment "Production (Vercel)"
  *     gets the same URLs on the production domain (re-synced each deploy). --no-previews skips it.
  * Writes the result to .harness.json → deploy. Exit codes: 0 done · 1 error · 2 needs input/approval.
@@ -28,7 +32,32 @@ import { spawnSync } from "node:child_process";
 
 import { args, cma, fail, ok, readEnvFile, readState, step, warn, writeState } from "./lib/common.mjs";
 
+const USAGE = `Usage: node bin/deploy.mjs --target <dir> [--git] [--vercel --approve-public] [--owner <github owner>]
+                            [--visibility private|public] [--scope <vercel team>] [--no-previews] [--connect-git] [--json]
+
+  --git             push to GitHub: <owner>/<slug>, private unless --visibility public
+  --vercel          deploy to Vercel (implies --git). Always public, so it needs --approve-public
+  --owner           GitHub user or org (required when attended; or HARNESS_GIT_OWNER)
+  --scope           Vercel team (required when attended; or VERCEL_SCOPE)
+  --no-previews     skip the "Production (Vercel)" Live Preview environment
+  --connect-git     connect the Vercel project to the GitHub repo (pushes deploy)
+  --json            machine-readable result
+
+Runs only after the QA gate passed, with a clean tree. Exit codes: 0 done · 1 error · 2 needs input/approval.`;
+const KNOWN = new Set(["target", "git", "vercel", "approve-public", "owner", "visibility", "scope", "no-previews", "previews", "connect-git", "json", "help", "h"]);
+
 const a = args();
+// Help and typos never deploy: print usage and stop before touching anything.
+if (a.help || a.h) {
+  console.log(USAGE);
+  process.exit(0);
+}
+const unknown = Object.keys(a).filter((k) => k !== "_" && !KNOWN.has(k));
+if (unknown.length) {
+  console.error(`Unknown flag${unknown.length > 1 ? "s" : ""}: ${unknown.map((k) => `--${k}`).join(", ")}\n\n${USAGE}`);
+  process.exit(2);
+}
+const attended = process.env.HARNESS_UNATTENDED !== "1";
 const target = path.resolve(a.target || a._[0] || process.env.HARNESS_TARGET_DIR || ".");
 const state = readState(target);
 const quiet = Boolean(a.json);
@@ -49,6 +78,16 @@ const doGit = Boolean(a.git || a.vercel || /git|github|vercel/.test(mode));
 const doVercel = Boolean(a.vercel || /vercel/.test(mode));
 if (!doGit && !doVercel) finish(2, { needs: ["nothing to deploy: pass --git and/or --vercel (or set the brief's Deployment)"] });
 const deployMode = doVercel ? "git+vercel" : "git";
+
+// Decisions a person makes, checked before anything is changed or pushed.
+const gitOwner = a.owner || process.env.HARNESS_GIT_OWNER;
+const vercelScope = a.scope || process.env.VERCEL_SCOPE || process.env.VERCEL_ORG_ID;
+const asks = [];
+if (doGit && attended && !gitOwner) asks.push("GitHub owner: pass --owner <user or org> (or HARNESS_GIT_OWNER) after asking the user");
+if (doVercel && attended && !vercelScope) asks.push("Vercel team: pass --scope <team> (or VERCEL_SCOPE) after asking the user");
+if (doVercel && !a["approve-public"] && process.env.HARNESS_ALLOW_PUBLIC_DEPLOY !== "1")
+  asks.push("Vercel deploys are public: re-run with --approve-public after the user says yes (unattended: HARNESS_ALLOW_PUBLIC_DEPLOY=1)");
+if (asks.length) finish(2, { needs: asks });
 
 /** Run a command in the demo. Output is captured (never echoed) unless `show`. */
 const run = (cmd, argv, { input, show = false, allowFail = false } = {}) => {
@@ -112,7 +151,7 @@ if (doGit) {
   STEP("GitHub");
   if (!run("gh", ["auth", "status"], { allowFail: true }).ok && !process.env.GH_TOKEN && !process.env.GITHUB_TOKEN)
     finish(2, { needs: ["GitHub: sign in with `gh auth login` or set GH_TOKEN in the environment"] });
-  const owner = a.owner || process.env.HARNESS_GIT_OWNER || run("gh", ["api", "user", "--jq", ".login"]).out.trim();
+  const owner = gitOwner || run("gh", ["api", "user", "--jq", ".login"]).out.trim();
   const visibility = a.visibility || process.env.HARNESS_GIT_VISIBILITY || "private";
   const repo = `${owner}/${slug}`;
   const origin = run("git", ["remote", "get-url", "origin"], { allowFail: true });
@@ -135,11 +174,9 @@ if (doGit) {
 if (doVercel) {
   STEP("Vercel");
   if (!run("vercel", ["whoami"], { allowFail: true }).ok) finish(2, { needs: ["Vercel: sign in with `vercel login` or set VERCEL_TOKEN in the environment"] });
-  const scope = a.scope || process.env.VERCEL_SCOPE || process.env.VERCEL_ORG_ID;
+  const scope = vercelScope;
   const scopeArgs = scope ? ["--scope", scope] : [];
-  const publicDeploy = Boolean(a.public || process.env.HARNESS_DEPLOY_EXPOSURE === "public" || state.deployExposure === "public");
-  if (publicDeploy && !a["approve-public"] && process.env.HARNESS_ALLOW_PUBLIC_DEPLOY !== "1")
-    finish(2, { needs: ["a public URL needs approval: re-run with --approve-public after the user says yes (unattended: HARNESS_ALLOW_PUBLIC_DEPLOY=1)"] });
+  if (!scope) WARN("no --scope: using the Vercel CLI's default team");
 
   const linked = fs.existsSync(path.join(target, ".vercel/project.json"));
   if (!linked) {
@@ -161,14 +198,25 @@ if (doVercel) {
 
   // Env vars for the site (never the management token: the site doesn't need it at runtime).
   const env = readEnvFile(path.join(target, ".env.local"));
+  // The site can't render without these: a missing or rejected one stops the deploy instead of shipping a 500.
+  const REQUIRED = ["NEXT_PUBLIC_CF_SPACE", "NEXT_PUBLIC_CF_ACCESS_TOKEN", "NEXT_PUBLIC_CF_PREVIEW_ACCESS_TOKEN"];
+  const missing = REQUIRED.filter((k) => !env[k]);
+  if (missing.length) finish(2, { needs: [`.env.local is missing ${missing.join(", ")} (run the environment and scaffold phases)`] });
   const keys = Object.keys(env).filter((k) => k !== "NEXT_CF_MANAGEMENT_TOKEN" && !k.startsWith("VERCEL_") && env[k]);
+  const rejected = [];
   for (const k of keys) {
     for (const t of ["production", "preview"]) {
-      const sensitive = !k.startsWith("NEXT_PUBLIC_") ? ["--sensitive"] : [];
-      const r = run("vercel", ["env", "add", k, t, "--force", "--yes", ...sensitive, ...scopeArgs], { input: env[k], allowFail: true });
-      if (!r.ok) WARN(`env ${k} (${t}) not set: ${r.out.trim().split("\n").pop()}`);
+      // NEXT_PUBLIC_* ship to the browser by design (ACES reads the CF tokens client-side): type config. The CLI
+      // refuses credential-looking NEXT_PUBLIC_ names without an explicit type. Everything else is a secret.
+      const type = k.startsWith("NEXT_PUBLIC_") ? ["--type", "config"] : ["--sensitive"];
+      const r = run("vercel", ["env", "add", k, t, "--force", "--yes", ...type, ...scopeArgs], { input: env[k], allowFail: true });
+      if (!r.ok) {
+        WARN(`env ${k} (${t}) not set: ${r.out.trim().split("\n").pop()}`);
+        if (REQUIRED.includes(k)) rejected.push(`${k} (${t})`);
+      }
     }
   }
+  if (rejected.length) finish(1, { needs: [`Vercel refused required env vars: ${rejected.join(", ")}. Nothing was deployed`] });
   OK(`Env vars: ${keys.join(", ")} (production + preview)`);
 
   STEP("Deploying to production (remote build)");
@@ -181,11 +229,18 @@ if (doVercel) {
   const prodUrl = names.length ? `https://${names.find((n) => !n.endsWith(".vercel.app")) ?? names[0]}` : deploymentUrl;
   OK(`Deployed: ${prodUrl}`);
 
-  STEP("Exposure");
-  const action = publicDeploy ? "disable" : "enable";
-  const prot = run("vercel", ["project", "protection", action, slug, "--sso", ...scopeArgs], { allowFail: true });
-  if (prot.ok) OK(publicDeploy ? "Public: Vercel Authentication off" : "Protected: Vercel Authentication on");
-  else WARN(`couldn't ${action} Vercel Authentication: ${prot.out.trim().split("\n").pop()}. Set it in Project → Settings → Deployment Protection`);
+  STEP("Exposure: public");
+  // Always public. Vercel Authentication off on every deployment, then proven with an unauthenticated request.
+  const prot = run("vercel", ["project", "protection", "disable", slug, "--sso", ...scopeArgs], { allowFail: true });
+  if (prot.ok) OK("Vercel Authentication off");
+  else WARN(`couldn't turn off Vercel Authentication: ${prot.out.trim().split("\n").pop()}. Turn it off in Project → Settings → Deployment Protection`);
+  let publicStatus = null;
+  for (let i = 0; i < 6 && publicStatus !== 200; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 5000));
+    publicStatus = await fetch(prodUrl, { redirect: "manual" }).then((r) => r.status, () => null);
+  }
+  if (publicStatus === 200) OK(`${prodUrl} answers 200 without signing in`);
+  else WARN(`${prodUrl} answered ${publicStatus ?? "nothing"} without signing in (expected 200): check Deployment Protection`);
 
   if (a["connect-git"] && result.git) {
     const g = run("vercel", ["git", "connect", "--yes", ...scopeArgs], { allowFail: true });
@@ -218,7 +273,7 @@ if (doVercel) {
     }
   }
 
-  result.vercel = { project: slug, scope: scope ?? null, url: prodUrl, deploymentUrl, exposure: publicDeploy ? "public" : "protected", previews: ["local", "production"] };
+  result.vercel = { project: slug, scope: scope ?? null, url: prodUrl, deploymentUrl, exposure: "public", publicStatus, previews: ["local", "production"] };
   writeState(target, { deploy: deployMode, deployment: { ...(readState(target)?.deployment ?? {}), vercel: { ...result.vercel, at: new Date().toISOString() } } });
 }
 

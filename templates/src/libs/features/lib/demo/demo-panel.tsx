@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-import { currentPersonaKey, loginAs, resetVisitor } from "./client";
-import { personaByKey, scenario } from "./scenario";
+import { currentLocationKey, currentPersonaKey, loginAs, resetVisitor, setLocation } from "./client";
+import { locationByKey, personaByKey, scenario } from "./scenario";
 
 /**
  * Presenter-only Demo panel (bottom-right): current persona, segment
@@ -16,8 +16,13 @@ export const DemoPanel = () => {
   const [open, setOpen] = useState(false);
   const [persona, setPersona] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
-  useEffect(() => setPersona(currentPersonaKey()), []);
+  const [place, setPlace] = useState<string | undefined>();
+  useEffect(() => {
+    setPersona(currentPersonaKey());
+    setPlace(currentLocationKey());
+  }, []);
   const who = personaByKey(persona);
+  const where = locationByKey(place);
 
   const run = (fn: () => Promise<void>) => async () => {
     setBusy(true);
@@ -48,7 +53,32 @@ export const DemoPanel = () => {
             ) : (
               "Anonymous visitor"
             )}
+            {where && (
+              <>
+                {" · "}
+                <span data-slot="demo-panel-location">📍 {where.label}</span>
+              </>
+            )}
           </p>
+
+          {(scenario.locations ?? []).length > 0 && (
+            <fieldset className="mb-3 flex flex-col gap-1" data-slot="demo-panel-locations">
+              <legend className="mb-1 font-semibold">Visitor location</legend>
+              {scenario.locations.map((l) => (
+                <button
+                  key={l.key}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={l.key === place}
+                  className="text-left underline aria-pressed:font-bold"
+                  title={l.overview}
+                  onClick={run(() => setLocation(l.key))}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </fieldset>
+          )}
 
           <div className="mb-3 flex flex-col gap-1">
             {scenario.scenarios
@@ -93,6 +123,7 @@ export const DemoPanel = () => {
           data-surface="inverse"
         >
           Demo{who ? ` · ${who.firstName}` : ""}
+          {where ? ` · ${where.label}` : ""}
         </button>
       )}
     </div>

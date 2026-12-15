@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
  * Personas log in through /api/demo/visitor; intent visits the trigger page; outbound
  * lands with the UTM URL; the A/B test renders one of its two texts.
  */
-const S = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../demo/scenario.json"), "utf8"));
+const S = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../demo/scenario.json"), "utf8"));
 
 const fresh = async (page: Page) => {
   await page.context().clearCookies();
@@ -41,6 +41,16 @@ for (const sc of S.scenarios) {
       const res = await page.request.post("/api/demo/visitor", { data: { action: "login", persona: sc.persona, path: "/login" } });
       expect(res.ok(), "fake login").toBe(true);
       await expectOnHome(page, "/", sc.expect.text);
+    } else if (sc.kind === "location") {
+      // Geolocation: the Demo panel's location switch sets the profile location (aces.config.ts location: "profile").
+      const res = await page.request.post("/api/demo/visitor", { data: { action: "location", location: sc.trigger.location, path: "/" } });
+      expect(res.ok(), "set location").toBe(true);
+      await expectOnHome(page, "/", sc.expect.text);
+      // Every geo baseline on Home swaps: services, news and the nav.
+      for (const v of Object.values(sc.variants) as { fields: Record<string, unknown> }[]) {
+        const t = (v.fields.heading ?? v.fields.title) as string | undefined;
+        if (t) await expect(page.getByText(t, { exact: true }).first(), t).toBeAttached();
+      }
     } else if (sc.kind === "intent") {
       await page.goto(sc.trigger.url, { waitUntil: "networkidle" });
       await page.waitForTimeout(1500); // page event reaches the profile
@@ -56,5 +66,24 @@ for (const sc of S.scenarios) {
       await expectOnHome(page, sc.expect.path, sc.expect.text);
     }
     await page.screenshot({ path: info.outputPath(`${sc.key}.png`), fullPage: true });
+  });
+}
+
+// Every demo location says whether the geo audience should match it (`inAudience`): the ones inside get the
+// variant, the ones outside keep the baseline. Proves each OR'd value of the rule, and that nothing else matches.
+const geo = S.scenarios.find((s: { kind: string }) => s.kind === "location");
+for (const l of (S.locations ?? []) as { key: string; label: string; inAudience?: boolean }[]) {
+  if (!geo || l.inAudience === undefined) continue;
+  test(`location: ${l.key}`, async ({ page }) => {
+    await fresh(page);
+    const res = await page.request.post("/api/demo/visitor", { data: { action: "location", location: l.key, path: "/" } });
+    expect(res.ok(), "set location").toBe(true);
+    const matched = (await res.json()).audiences.length > 0;
+    expect(matched, `${l.label} ${l.inAudience ? "is" : "is not"} in "${geo.audience.name}"`).toBe(l.inAudience);
+    if (l.inAudience) await expectOnHome(page, "/", geo.expect.text);
+    else {
+      await page.goto("/", { waitUntil: "networkidle" });
+      await expect(page.getByText(geo.expect.text)).toHaveCount(0);
+    }
   });
 }

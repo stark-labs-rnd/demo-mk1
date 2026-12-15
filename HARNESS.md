@@ -49,11 +49,12 @@ keep going, but still respect every stop below.
   Marketplace terms, the data bucket). Unattended: only when the workspace sets `HARNESS_ALLOW_SPACE_CREATE=1`.
   Never create an environment, and never delete a space.
 - Building into a space that already has content types, entries or assets. **Never.** Each demo gets its own space,
-  `<brand>-<project>`; if that name is taken, pick another project name.
+  named after `<brand>-<project>` ("ASPCA Marketing Site"); if that name is taken, pick another project name.
 - Moving an existing space to another Personalization data bucket (`--rebucket`).
 - Deleting or archiving entries, assets or content types that the harness didn't create in this run.
-- Any public deployment (a Vercel URL without Deployment Protection): `bin/deploy.mjs --public` also needs
-  `--approve-public` (attended yes) or `HARNESS_ALLOW_PUBLIC_DEPLOY=1`. Creating a GitHub repo or Vercel project is
+- Any Vercel deployment: they are always public, so `bin/deploy.mjs --vercel` needs `--approve-public` (attended
+  yes) or `HARNESS_ALLOW_PUBLIC_DEPLOY=1`. Attended deploys also need the GitHub owner and Vercel team (`--owner`,
+  `--scope`) from the user. Creating a GitHub repo or Vercel project is
   part of the deploy the brief asked for; taking over an existing one is never done.
 - Rewriting git history (force-push, rebase of pushed commits).
 - Anything that would send the management token anywhere except `api.contentful.com` / `upload.contentful.com`, or
