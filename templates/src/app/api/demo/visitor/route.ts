@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
 
   if (action === "logout" || action === "reset") {
     const res = NextResponse.json({ ok: true });
-    for (const name of [VISITOR_COOKIE, PERSONA_COOKIE, LOCATION_COOKIE, "aces-opt-verified", "aces-opt-preview-overrides"]) res.cookies.delete(name);
+    for (const name of [VISITOR_COOKIE, PERSONA_COOKIE, LOCATION_COOKIE, "aces-opt-verified", "aces-opt-preview-overrides", "aces-geo"]) res.cookies.delete(name); // aces-geo: geolocate again
     return res;
   }
 

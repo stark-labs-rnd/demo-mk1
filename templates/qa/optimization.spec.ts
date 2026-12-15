@@ -26,8 +26,13 @@ const expectOnHome = async (page: Page, url: string, text: string) => {
 
 test.describe.configure({ mode: "serial" });
 
+// Geolocation demos locate every visitor from their real IP, so a "fresh" presenter inside the audience would see
+// the variant. Pin a place outside every audience (inAudience: false) to make the baseline deterministic.
+const outside = (S.locations ?? []).find((l: { inAudience?: boolean }) => l.inAudience === false);
+
 test("baseline: a fresh visitor sees no variant", async ({ page }) => {
   await fresh(page);
+  if (outside) await page.request.post("/api/demo/visitor", { data: { action: "location", location: outside.key, path: "/" } });
   await page.goto("/");
   for (const sc of S.scenarios) {
     if (sc.expect?.text) await expect(page.getByText(sc.expect.text, { exact: false })).toHaveCount(0);
@@ -68,6 +73,17 @@ for (const sc of S.scenarios) {
     await page.screenshot({ path: info.outputPath(`${sc.key}.png`), fullPage: true });
   });
 }
+
+// Real geolocation: a new visitor is located before the first render (src/proxy.ts → geo.ts), so the profile has a
+// location without touching the Demo panel. The proxy marks it with the aces-geo cookie = the visitor id.
+test("location: a fresh visitor is geolocated on the first page view", async ({ page }) => {
+  test.skip(!S.scenarios.some((s: { kind: string }) => s.kind === "location"), "no geolocation scenario");
+  await page.context().clearCookies();
+  await page.goto("/", { waitUntil: "networkidle" });
+  const cookies = Object.fromEntries((await page.context().cookies()).map((c) => [c.name, c.value]));
+  expect(cookies["ctfl-opt-aid"], "visitor id").toBeTruthy();
+  expect(cookies["aces-geo"], "geolocated before render (apply rules/reference/real-geolocation.patch)").toBe(cookies["ctfl-opt-aid"]);
+});
 
 // Every demo location says whether the geo audience should match it (`inAudience`): the ones inside get the
 // variant, the ones outside keep the baseline. Proves each OR'd value of the rule, and that nothing else matches.

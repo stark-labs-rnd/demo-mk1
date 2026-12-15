@@ -44,12 +44,24 @@ Pick **real** scenarios from the research: a current campaign, a high-value cate
 ## Geolocation
 
 - **Set-up:** `aces.config.ts` → `features.optimization.location: "profile"`, so the Experience API never geolocates
-  the server. The visitor's place comes from the Demo panel's location switch: `POST /api/demo/visitor`
-  `{ action: "location", location: "<key>" }` → `setVisitorLocation` (visitor.ts) sends a page event with
-  `context.location` and `options.location`, sets `ctfl-opt-aid` and `demo-location`, and the page reloads.
+  the server. "profile" mode means **the site must supply the location**, from two sources:
+  - **The visitor's real location, automatically.** Apply `$HARNESS/rules/reference/real-geolocation.patch` (ACES
+    1.5.0 `src/proxy.ts`; the template `demo/geo.ts` is already in place). Before the first render, each new visitor
+    is located once: from the host's IP headers on Vercel (`x-vercel-ip-*`, US states mapped to names such as
+    "New Jersey"), or locally by letting the Experience API geolocate the dev machine's IP. The `aces-geo` cookie
+    (= the visitor id) marks it done. So a presenter inside the audience sees the variant straight away, with no
+    clicks. Without this, every visitor got the baseline until they used the switch (ASPCA finding 19).
+  - **The Demo panel's location switch**, which overrides the real one: `POST /api/demo/visitor`
+    `{ action: "location", location: "<key>" }` → `setVisitorLocation` (visitor.ts) sends a page event with
+    `context.location` and `options.location`, sets `ctfl-opt-aid` and `demo-location`, and the page reloads. While
+    `demo-location` is set, the proxy leaves the location alone.
+  - **Reset visitor** clears `demo-location` and `aces-geo`, so the next page view goes back to the real location.
+    To show the baseline from inside the audience, pick the outside place (e.g. Chicago for an NYC audience).
 - **Places:** `scenario.json` → `locations`: every place inside the audience (one per OR'd value) plus one outside,
   each with `inAudience: true|false`. The Demo panel and `/command-center` list them; `qa/optimization.spec.ts`
-  checks each one matches (or doesn't).
+  checks each one matches (or doesn't), that a fresh visitor is geolocated on the first page view, and pins the
+  outside place for the baseline test (the real location would otherwise depend on where QA runs). The outside
+  place is required.
 - **Rule shape: ONE location key, one condition per value, OR'd.** "NYC tri-state" means
   `any[ region = New York, region = New Jersey, region = Connecticut ]`. In `scenario.json`:
   `"audience": { "locations": { "key": "region", "values": ["New York", "New Jersey", "Connecticut"] } }`

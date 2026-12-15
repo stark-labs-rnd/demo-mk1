@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-From the ASPCA build (`FINDINGS.md` 3–18) and two decisions from Mike:
+From the ASPCA build (`FINDINGS.md` 3–19) and two decisions from Mike:
 
 - **Space names are nice names.** A new space is called `<brand>-<project>` in capital case with spaces for dashes
   ("ASPCA Marketing Site"; the brand keeps its capitals). Folder, app id, API key, repo and Vercel project keep the
@@ -21,6 +21,10 @@ From the ASPCA build (`FINDINGS.md` 3–18) and two decisions from Mike:
   a location switch in the Demo panel and command center, `/api/demo/visitor` → `location`, `setVisitorLocation`, and
   QA per location. Audiences use one location key, one condition per value, OR'd
   (`{ locations: { key: "region", values: [...] } }`); `rules/optimization.md` → Geolocation has the rule and when to ask.
+- **Real visitor geolocation** (19): a location scenario also gets the visitor's real location before the first
+  render (`rules/reference/real-geolocation.patch` for `src/proxy.ts` + the `demo/geo.ts` template: Vercel IP headers,
+  or the Experience API's IP lookup locally). The Demo panel switch overrides it and Reset visitor returns to it. QA
+  checks a fresh visitor is geolocated and pins the outside place (`inAudience: false`) for the baseline test.
 - **Preview panel on the live site** (15): required, with `rules/reference/live-preview-panel.patch` (ACES 1.5.0) applied
   at scaffold until ACES supports it; `qa/preview.spec.ts` checks an override changes the server HTML.
 - **Seed helpers:** `$entry` markers resolve at any depth (4); `link()` targets page keys and `"<type>:<key>"`, and

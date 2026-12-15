@@ -16,7 +16,9 @@ priority, persona login).
    - The variant `fields` must be valid for the baseline's content type (required fields included).
    - **Geolocation** (the brief asks for it): a `kind: "location"` scenario plus `scenario.json → locations`. The
      templates already ship the location switch (Demo panel, command center, `/api/demo/visitor` → `location`) and
-     its QA. Set `features.optimization.location: "profile"`. Audience: one location key, one value per place, OR'd
+     its QA. Set `features.optimization.location: "profile"` and apply
+     `$HARNESS/rules/reference/real-geolocation.patch` (`src/proxy.ts`: each new visitor gets their real location
+     before the first render; the switch overrides it). Commit it and log it in `FINDINGS.md` (Framework). Audience: one location key, one value per place, OR'd
      (`"audience": { "locations": { "key": "region", "values": [...] } }`); no extra country/city conditions. Read
      `rules/optimization.md` → Geolocation first, and ask (attended) if the brief's AND/OR wording is ambiguous.
    - Other use cases (behavior on a section): add scenarios with `audience.rules`, plus whatever site code sets that

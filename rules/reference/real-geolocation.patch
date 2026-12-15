@@ -1,0 +1,74 @@
+diff --git a/src/proxy.ts b/src/proxy.ts
+index 2fd50c4..ce0db90 100644
+--- a/src/proxy.ts
++++ b/src/proxy.ts
+@@ -1,19 +1,67 @@
++import { NextResponse, type NextRequest } from "next/server";
+ import { createLocaleProxy } from "@aces-core/core/i18n";
+ 
+ import acesConfig from "@aces/config";
+ 
+ import { withOptimization } from "@aces/optimization/proxy";
++import { geoFromHeaders, geolocateVisitor } from "@aces/features/lib/demo/geo";
+ 
+ /**
+  * Locale routing (cookie / Accept-Language / default, see @aces-core/core),
+  * plus Optimization request context when it is installed.
+  */
+-export const proxy = withOptimization(createLocaleProxy(acesConfig));
++const site = withOptimization(createLocaleProxy(acesConfig));
++
++/** The SDK's visitor cookie, the demo's manual location, and "geolocated for this visitor id". */
++const VISITOR_COOKIE = "ctfl-opt-aid";
++const DEMO_LOCATION_COOKIE = "demo-location";
++const GEO_COOKIE = "aces-geo";
++const year = 60 * 60 * 24 * 365;
++
++/**
++ * Real visitor geolocation (Demo MK I, location scenarios). aces.config.ts uses location
++ * "profile" (the API must not geolocate the server), so the site sets the
++ * location itself, once per visitor, before the page renders: from the host's
++ * IP headers (Vercel), or, locally, by letting the Experience API geolocate
++ * the dev machine's IP. A location picked in the Demo panel wins. Reset
++ * visitor clears the cookies, so the next page view geolocates again.
++ */
++export const proxy = async (request: NextRequest) => {
++  const visitor = request.cookies.get(VISITOR_COOKIE)?.value;
++  const needsGeo =
++    acesConfig.features.optimization.enabled &&
++    !request.cookies.has(DEMO_LOCATION_COOKIE) &&
++    !request.cookies.has("__prerender_bypass") &&
++    (!visitor || request.cookies.get(GEO_COOKIE)?.value !== visitor);
++
++  let geolocated: string | undefined;
++  if (needsGeo) {
++    try {
++      const { profileId } = await geolocateVisitor(visitor, geoFromHeaders(request), {
++        path: request.nextUrl.pathname,
++        url: request.nextUrl.toString(),
++      });
++      geolocated = profileId;
++      // The Optimization request context below picks this visitor up for this render.
++      if (profileId !== visitor) request.cookies.set(VISITOR_COOKIE, profileId);
++    } catch (error) {
++      console.warn("[demo] geolocation skipped:", (error as Error).message);
++    }
++  }
++
++  const response = (await site(request)) ?? NextResponse.next({ request: { headers: request.headers } });
++  if (geolocated) {
++    const opts = { path: "/", sameSite: "lax" as const, maxAge: year };
++    if (geolocated !== visitor) response.cookies.set(VISITOR_COOKIE, geolocated, opts);
++    response.cookies.set(GEO_COOKIE, geolocated, opts);
++  }
++  return response;
++};
+ 
+ export const config = {
+   // Skip Next internals, static files and metadata routes (robots.txt,
+   // sitemap.xml, llms.txt, manifest): they live outside /[lang].
+   matcher: [
+-    "/((?!_next|static|images|assets|fonts|api|scripts|favicon\\.ico|robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt|manifest\\.webmanifest).*)",
++    "/((?!_next|static|images|assets|fonts|api|scripts|demo/|favicon\\.ico|robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt|manifest\\.webmanifest).*)",
+   ],
+ };

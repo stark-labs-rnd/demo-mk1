@@ -41,4 +41,7 @@
 
 ## Gotchas
 - Every demo runs on localhost:3000 and shares its Optimization cookies: **Reset visitor** first.
+- (Geolocation demos) Location is automatic: your real location is set on every new visitor, so inside the audience
+  you see the variant right away. The Demo panel switch overrides it; **Reset visitor** returns to your real location.
+  To show the baseline from inside the audience, pick **{{outside place}}**.
 - Variants need both the experience and its baseline published.
