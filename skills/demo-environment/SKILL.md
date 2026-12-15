@@ -1,6 +1,6 @@
 ---
 name: demo-environment
-description: Demo MK I phase 3. Make the Contentful side ready with the management token alone - create a new space named <brand>-<project> (with approval), or use a given space only if it is empty, create the API key (space ID, Delivery and Preview tokens), install the Contentful Personalization app, connect the space environment to the Development data bucket, and make sure the Personalization content types exist.
+description: Demo MK I phase 3. Make the Contentful side ready with the management token alone - create a new space with the nice name of <brand>-<project>, e.g. "ASPCA Marketing Site" (with approval), or use a given space only if it is empty, create the API key (space ID, Delivery and Preview tokens), install the Contentful Personalization app, connect the space environment to the Development data bucket, and make sure the Personalization content types exist.
 ---
 
 # Phase 3: Environment
@@ -19,7 +19,7 @@ description: Demo MK I phase 3. Make the Contentful side ready with the manageme
      Re-run with `--org <id>`.
    - Exit `3`: it would create a space. `wouldCreate` has the name and organization.
 2. **Approval to create.** Creating a space is a stop (`HARNESS.md`):
-   - **Attended:** ask once, in one question: *"Create the space `<brand>-<project>` in <org name>, install Contentful
+   - **Attended:** ask once, in one question: *"Create the space `<Nice Name>` (from `wouldCreate.name`) in <org name>, install Contentful
      Personalization (accepting its Marketplace terms) and connect it to the Development data bucket?"* On yes, re-run
      with `--create`.
    - **Unattended:** add `--create` only if `HARNESS_ALLOW_SPACE_CREATE=1` is set. Otherwise it's blocked: write
@@ -28,7 +28,8 @@ description: Demo MK I phase 3. Make the Contentful side ready with the manageme
    node $HARNESS/bin/environment.mjs --target $DEMO --brand "<Brand>" --project <project> --create
    ```
 3. **What it did** (each step is skipped when it's already in place, so re-running is safe):
-   - Space: created as `<brand>-<project>` (en-US), and it waits for `master` to be ready. A folder that already
+   - Space: created with the demo's nice name, capital case with spaces for dashes (`aspca-marketing-site` →
+     "ASPCA Marketing Site"; the brand keeps its capitals) (en-US), and it waits for `master` to be ready. A folder that already
      recorded its space resumes it. A space given with `--space` / `CONTENTFUL_SPACE_ID` is used only if it holds
      no content types, entries or assets (Personalization's `nt_*` types aside).
    - API key `<brand>-<project> (Demo MK I)`: its Delivery and Preview tokens are what the scaffold puts in `.env.local`.

@@ -33,6 +33,8 @@
       }
     }
   ],
+  "$locationsComment": "Geolocation demos only (else leave []): the places the Demo panel's location switch can put the visitor in. Each: { key, label, overview, inAudience: true|false (QA checks it), location: { city, region, regionCode, country, countryCode, continent, timezone, coordinates } }. Include every place inside the audience and one outside. The scenario: kind 'location', audience { locations: { key: 'region', values: [...] } }, trigger { how, location: '<key>' }. See rules/optimization.md → Geolocation.",
+  "locations": [],
   "scenarios": [
     {
       "key": "persona",

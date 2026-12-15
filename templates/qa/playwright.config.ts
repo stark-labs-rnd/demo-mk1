@@ -8,7 +8,7 @@ import { defineConfig, devices } from "@playwright/test";
  *   pnpm qa
  * DEMO_BASE_URL overrides the port from .harness.json.
  */
-const root = path.resolve(__dirname, "..");
+const root = path.resolve(import.meta.dirname, "..");
 const state = fs.existsSync(path.join(root, ".harness.json"))
   ? JSON.parse(fs.readFileSync(path.join(root, ".harness.json"), "utf8"))
   : {};

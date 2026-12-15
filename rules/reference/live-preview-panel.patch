@@ -1,0 +1,261 @@
+diff --git a/src/libs/features/lib/optimization/block-server.tsx b/src/libs/features/lib/optimization/block-server.tsx
+index f9eae84..f83da43 100644
+--- a/src/libs/features/lib/optimization/block-server.tsx
++++ b/src/libs/features/lib/optimization/block-server.tsx
+@@ -1,10 +1,12 @@
+ import type { ReactNode } from "react";
++import { cookies } from "next/headers";
+ 
+ import { cfServerComponents } from "../../../cf/registry/server";
+ import { optimizationEnabled } from "./config";
+ import { componentKeyOf, toBaselineEntry } from "./entry";
+ import { RequestOptimizedEntry } from "./server";
+ import { warnOptimizationUnavailable } from "./unavailable";
++import { OVERRIDES_COOKIE, overriddenVariant, parseOverrides } from "./preview-overrides";
+ 
+ /* eslint-disable @typescript-eslint/no-explicit-any */
+ 
+@@ -31,6 +33,15 @@ export const OptimizedBlock = async ({ data, id, lang, preview, children }: Opti
+ 
+   // Called as a function so an Experience API failure renders the baseline
+   // (see LiveRoot in root.tsx) instead of failing the page.
++  // FINDINGS: 15. A preview panel override (live site) wins over the visitor's own selection.
++  const override = overriddenVariant(data, parseOverrides((await cookies()).get(OVERRIDES_COOKIE)?.value));
++  if (override) {
++    if (override.baseline) return <>{children}</>;
++    // Component keys are GraphQL __typenames (aces.config.ts components).
++    const Forced = override.typename ? cfServerComponents()[override.typename] : undefined;
++    return Forced ? <Forced id={override.id} lang={lang} preview={false} /> : <>{children}</>;
++  }
++
+   const renderVariant = (entry: any, { resolvedData }: any) => {
+     if (resolvedData?.isEmptyVariant || !entry) return null;
+     if (entry.sys.id === id) return children;
+diff --git a/src/libs/features/lib/optimization/live-panel-bridge.tsx b/src/libs/features/lib/optimization/live-panel-bridge.tsx
+new file mode 100644
+index 0000000..c2eeeda
+--- /dev/null
++++ b/src/libs/features/lib/optimization/live-panel-bridge.tsx
+@@ -0,0 +1,49 @@
++"use client";
++
++import { createContext, useContext, useEffect, type ReactNode } from "react";
++import { useRouter } from "next/navigation";
++
++import { OVERRIDES_COOKIE, PANEL_OVERRIDES_KEY, type PreviewOverrides } from "./preview-overrides";
++
++/** The panel overrides the server read from the cookie (for nested components). */
++const OverridesContext = createContext<PreviewOverrides>({});
++export const usePreviewOverrides = () => useContext(OverridesContext);
++
++export const PreviewOverridesProvider = ({ value, children }: { value: PreviewOverrides; children: ReactNode }) => (
++  <OverridesContext.Provider value={value}>{children}</OverridesContext.Provider>
++);
++
++const readCookie = () =>
++  document.cookie
++    .split("; ")
++    .find((c) => c.startsWith(`${OVERRIDES_COOKIE}=`))
++    ?.slice(OVERRIDES_COOKIE.length + 1) ?? "";
++
++/**
++ * Live site only (FINDINGS: 15): watches the preview panel's overrides in
++ * localStorage and mirrors them into a cookie, then refreshes so the server
++ * renders the chosen variants. Clearing the panel (Reset) clears the cookie.
++ */
++export const LivePanelBridge = () => {
++  const router = useRouter();
++  useEffect(() => {
++    const sync = () => {
++      let raw = "";
++      try {
++        const value = localStorage.getItem(PANEL_OVERRIDES_KEY);
++        raw = value && value !== "{}" ? encodeURIComponent(value) : "";
++      } catch {
++        return;
++      }
++      if (raw === readCookie()) return;
++      document.cookie = raw
++        ? `${OVERRIDES_COOKIE}=${raw}; path=/; SameSite=Lax`
++        : `${OVERRIDES_COOKIE}=; Max-Age=0; path=/`;
++      router.refresh();
++    };
++    sync();
++    const timer = window.setInterval(sync, 600);
++    return () => window.clearInterval(timer);
++  }, [router]);
++  return null;
++};
+diff --git a/src/libs/features/lib/optimization/nested.tsx b/src/libs/features/lib/optimization/nested.tsx
+index a212d5a..a4eb006 100644
+--- a/src/libs/features/lib/optimization/nested.tsx
++++ b/src/libs/features/lib/optimization/nested.tsx
+@@ -4,6 +4,8 @@ import { useEntryResolver } from "@contentful/optimization-nextjs/client";
+ 
+ import { optimizationEnabled } from "./config";
+ import { toBaselineEntry, variantData } from "./entry";
++import { usePreviewOverrides } from "./live-panel-bridge";
++import { overriddenVariant } from "./preview-overrides";
+ 
+ /* eslint-disable @typescript-eslint/no-explicit-any */
+ 
+@@ -20,9 +22,12 @@ type Resolve = (item: any) => any | null;
+ 
+ const useResolve = (): Resolve => {
+   const { resolveEntryData } = useEntryResolver();
++  const overrides = usePreviewOverrides(); // FINDINGS: 15
+   return (item) => {
+     const baseline = toBaselineEntry(item);
+     if (!baseline) return item;
++    const override = overriddenVariant(item, overrides);
++    if (override) return override.baseline ? item : (variantData(item, override.id) ?? item);
+     const resolved = resolveEntryData(baseline) as any;
+     if (resolved?.isEmptyVariant) return null;
+     const variantId = resolved?.entry?.sys?.id;
+diff --git a/src/libs/features/lib/optimization/preview-overrides.ts b/src/libs/features/lib/optimization/preview-overrides.ts
+new file mode 100644
+index 0000000..b940c66
+--- /dev/null
++++ b/src/libs/features/lib/optimization/preview-overrides.ts
+@@ -0,0 +1,48 @@
++/* eslint-disable @typescript-eslint/no-explicit-any */
++import { experiencesOf } from "./entry";
++
++/**
++ * Preview panel overrides on the live site (FINDINGS: 15). The panel keeps its
++ * choices in the browser (`__ctfl_opt_preview_overrides__`: experience id ->
++ * variant index, 0 = baseline), but live variants are resolved on the server.
++ * LivePanelBridge copies them into this cookie and refreshes, and the server
++ * (OptimizedBlock) and nested components (useOptimizedNested) honor them.
++ * Only set by someone using the panel; a normal visitor never has it.
++ */
++export const OVERRIDES_COOKIE = "aces-opt-preview-overrides";
++export const PANEL_OVERRIDES_KEY = "__ctfl_opt_preview_overrides__";
++
++export type PreviewOverrides = Record<string, number>;
++
++export const parseOverrides = (raw?: string | null): PreviewOverrides => {
++  if (!raw) return {};
++  try {
++    const value = JSON.parse(decodeURIComponent(raw));
++    if (!value || typeof value !== "object") return {};
++    return Object.fromEntries(
++      Object.entries(value).filter(([k, v]) => /^[\w-]{1,64}$/.test(k) && Number.isInteger(v) && (v as number) >= 0),
++    ) as PreviewOverrides;
++  } catch {
++    return {};
++  }
++};
++
++/**
++ * The first of the entry's experiences (priority order) the panel overrides:
++ * "baseline" for index 0, the variant's `sys.id` / `__typename` otherwise.
++ * null when no override applies.
++ */
++export const overriddenVariant = (
++  data: any,
++  overrides: PreviewOverrides,
++): { baseline: true } | { baseline: false; id: string; typename?: string } | null => {
++  if (!Object.keys(overrides).length) return null;
++  for (const x of experiencesOf(data)) {
++    const index = overrides[x.ntExperienceId ?? x.sys?.id] ?? overrides[x.sys?.id];
++    if (index === undefined) continue;
++    if (index === 0) return { baseline: true };
++    const variant = (x.ntVariantsCollection?.items ?? []).filter((v: any) => v?.sys?.id)[index - 1];
++    return variant ? { baseline: false, id: variant.sys.id, typename: variant.__typename } : { baseline: true };
++  }
++  return null;
++};
+diff --git a/src/libs/features/lib/optimization/preview-root.tsx b/src/libs/features/lib/optimization/preview-root.tsx
+index 856b82c..925576b 100644
+--- a/src/libs/features/lib/optimization/preview-root.tsx
++++ b/src/libs/features/lib/optimization/preview-root.tsx
+@@ -18,8 +18,8 @@ const APP_MISSING =
+   "(no nt_audience content type). Install it, then run `pnpm aces component add-optimization <components>` " +
+   "to add the Experiences fields; `pnpm aces doctor` checks it.";
+ 
+-/** Loads the preview panel (audience / variant switcher) once, in Draft Mode only. */
+-const PreviewPanel = () => {
++/** Loads the preview panel (audience / variant switcher) once: Draft Mode, and the live site (LivePreviewPanel). */
++export const PreviewPanel = () => {
+   useEffect(() => {
+     let cancelled = false;
+     void (async () => {
+@@ -73,7 +73,7 @@ const useResetVisitor = () => {
+     for (const key of Object.keys(localStorage)) {
+       if (/^__(ctfl_opt|nt)_/.test(key)) localStorage.removeItem(key);
+     }
+-    for (const name of ["ctfl-opt-aid", "ntaid", "aces-opt-verified"]) {
++    for (const name of ["ctfl-opt-aid", "ntaid", "aces-opt-verified", "aces-opt-preview-overrides"]) {
+       document.cookie = `${name}=; Max-Age=0; path=/`;
+     }
+     window.location.replace(url.toString());
+@@ -81,7 +81,7 @@ const useResetVisitor = () => {
+ };
+ 
+ /** The panel's Reset also resets the visitor (by itself it only clears its overrides). */
+-const PanelResetsVisitor = () => {
++export const PanelResetsVisitor = () => {
+   const reset = useResetVisitor();
+   useEffect(() => {
+     document.addEventListener(PANEL_RESET_EVENT, reset);
+@@ -133,3 +133,16 @@ export const OptimizationPreviewRoot = ({ children }: { children: ReactNode }) =
+     </previewOptimization.OptimizationRoot>
+   );
+ };
++
++/**
++ * The same panel on the live site (not only Draft Mode), so presenters can
++ * switch audiences and variants on the deployed site too (FINDINGS: 15).
++ * Rendered inside the live request root, which owns the browser SDK.
++ */
++export const LivePreviewPanel = () =>
++  previewPanelEnabled ? (
++    <>
++      <PreviewPanel />
++      <PanelResetsVisitor />
++    </>
++  ) : null;
+diff --git a/src/libs/features/lib/optimization/root.tsx b/src/libs/features/lib/optimization/root.tsx
+index 715ce36..5a1216d 100644
+--- a/src/libs/features/lib/optimization/root.tsx
++++ b/src/libs/features/lib/optimization/root.tsx
+@@ -1,8 +1,11 @@
+ import { Suspense, type ReactNode } from "react";
+ import Script from "next/script";
++import { cookies } from "next/headers";
+ 
+-import { optimizationEnabled, optimizationSettings } from "./config";
+-import { OptimizationPreviewRoot } from "./preview-root";
++import { optimizationEnabled, optimizationSettings, previewPanelEnabled } from "./config";
++import { LivePanelBridge, PreviewOverridesProvider } from "./live-panel-bridge";
++import { OVERRIDES_COOKIE, parseOverrides } from "./preview-overrides";
++import { LivePreviewPanel, OptimizationPreviewRoot } from "./preview-root";
+ import { OptimizationFallbackRoot } from "./client";
+ import { SingleSdkGuard } from "./sdk-guard";
+ import { RequestNextAppAutoPageTracker, RequestOptimizationRoot } from "./server";
+@@ -75,6 +78,7 @@ export const OptimizationRoot = ({
+  * can be caught here.
+  */
+ const LiveRoot = async ({ children }: { children: ReactNode }) => {
++  const overrides = previewPanelEnabled ? parseOverrides((await cookies()).get(OVERRIDES_COOKIE)?.value) : {};
+   const content = (
+     <>
+       <SingleSdkGuard />
+@@ -82,7 +86,15 @@ const LiveRoot = async ({ children }: { children: ReactNode }) => {
+       <Suspense fallback={null}>
+         <RequestNextAppAutoPageTracker />
+       </Suspense>
+-      {children}
++      {/* FINDINGS: 15. The Personalization preview panel on the live site too; its
++          overrides reach the server through LivePanelBridge's cookie. */}
++      {previewPanelEnabled && (
++        <>
++          <LivePreviewPanel />
++          <LivePanelBridge />
++        </>
++      )}
++      <PreviewOverridesProvider value={overrides}>{children}</PreviewOverridesProvider>
+     </>
+   );
+   const fallback = <OptimizationFallbackRoot>{children}</OptimizationFallbackRoot>;

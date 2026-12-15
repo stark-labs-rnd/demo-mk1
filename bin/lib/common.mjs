@@ -33,12 +33,9 @@ export const args = (argv = process.argv.slice(2)) => {
 export const slugify = (s) =>
   String(s).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-");
 
-/** A stable dev port per demo (3100–3899), so demos never share localhost:3000 cookies. */
-export const portFor = (slug) => {
-  let h = 0;
-  for (const c of slug) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return 3100 + (h % 800);
-};
+/** The dev port: 3000, the workspace standard. Another port only when asked (--port). */
+export const DEFAULT_PORT = 3000;
+export const portFor = () => DEFAULT_PORT;
 
 /** Parse a .env file into an object (no expansion). */
 export const readEnvFile = (file) => {
@@ -103,7 +100,6 @@ export const parseBrief = (raw) => {
   const deployRaw = pick(/deploy/)?.toLowerCase() ?? "";
   const deployText = isDeployOptions(deployRaw) ? "" : deployRaw;
   const deployment = /vercel/.test(deployText) ? "vercel" : /git/.test(deployText) ? "git" : deployText ? "none" : undefined;
-  const deployExposure = /public/.test(deployText) ? "public" : /protect|private/.test(deployText) ? "protected" : undefined;
   return {
     brandName: title && !title.includes("{{") ? title : undefined,
     brandDomain: url && !url.includes("{{") ? url.replace(/[.,]+$/, "") : undefined,
@@ -112,7 +108,6 @@ export const parseBrief = (raw) => {
     optimization: pick(/personali[sz]ation|optimi[sz]ation/),
     project: project && !project.includes("{{") ? project : undefined,
     deployment,
-    deployExposure,
   };
 };
 
@@ -212,6 +207,18 @@ export const demoName = (brand, project = DEFAULT_PROJECT) => {
   const b = slugify(brand);
   const p = slugify(project || DEFAULT_PROJECT);
   return p === b || p.startsWith(`${b}-`) ? p : `${b}-${p}`;
+};
+
+/**
+ * The Contentful space's display name: the demo name in capital case with spaces for dashes
+ * (aspca-marketing-site → "ASPCA Marketing Site"). The brand keeps its own capitals when given.
+ * Folder, app id, API key, repo and Vercel project keep the slug.
+ */
+export const spaceName = (slug, brand) => {
+  const title = (s) => s.split("-").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  const b = brand ? slugify(brand) : "";
+  if (b && (slug === b || slug.startsWith(`${b}-`))) return [String(brand).trim(), title(slug.slice(b.length))].filter(Boolean).join(" ");
+  return title(slug);
 };
 
 /** What a space already holds (Personalization's own nt_* types don't count). */

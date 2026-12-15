@@ -10,7 +10,7 @@ the pinned version in `harness.json`, and it never assumes anything about your m
 
 ## What a run produces
 
-A Contentful space named `<brand>-<project>` (for example `cubesmart-marketing-site`, `cubesmart-portal`; created with
+A Contentful space named after the demo `<brand>-<project>` in capital case (for example "CubeSmart Marketing Site", "CubeSmart Portal"; created with
 your OK, or an empty one you give it), with an API key,
 the Contentful Personalization app installed and the environment connected to the **Development** data bucket.
 
@@ -61,7 +61,7 @@ demo-mk1 new … --no-agent                                                     
 demo-mk1 status   --target ./cubesmart-portal
 demo-mk1 resume   --target ./cubesmart-portal
 demo-mk1 reset    --target ./cubesmart-portal
-demo-mk1 deploy --git --vercel --scope <team>                                  # GitHub + Vercel, two Live Previews
+demo-mk1 deploy --git --vercel --approve-public --owner <o> --scope <team>      # GitHub + public Vercel, two Live Previews
 demo-mk1 preflight | env | scaffold | gate …                                     # the phase scripts
 ```
 
@@ -87,8 +87,8 @@ The harness takes one brief (`templates/brief.md` shows the format) plus environ
 | Custom content types | `## Custom Content Types` | no |
 | Optimization instructions | `## Personalization/Optimization` | no (default playbook) |
 | Deployment | `## Deployment` or `HARNESS_DEPLOY` | no (`none` · `git` · `vercel`) |
-| GitHub owner / visibility | `HARNESS_GIT_OWNER`, `HARNESS_GIT_VISIBILITY` | no (signed-in gh user · `private`) |
-| Vercel team / exposure | `VERCEL_SCOPE`, `HARNESS_DEPLOY_EXPOSURE` | no (CLI scope · `protected`) |
+| GitHub owner / visibility | `HARNESS_GIT_OWNER`, `HARNESS_GIT_VISIBILITY` | owner when attended (unattended: signed-in gh user) · `private` |
+| Vercel team | `VERCEL_SCOPE` | when attended (unattended: CLI scope). Vercel deploys are always public |
 | GitHub / Vercel credentials | `gh` / `vercel` logins, or `GH_TOKEN`, `VERCEL_TOKEN` | only to deploy |
 | Target folder | prompt or `HARNESS_TARGET_DIR` | no (`./<brand>-<project>`) |
 | Management token | `CONTENTFUL_MANAGEMENT_TOKEN` | yes |
@@ -102,8 +102,8 @@ the space, an API key, installs Contentful Personalization (accepting its Market
 Development data bucket. Creating a space always needs approval: a yes in the session, or `HARNESS_ALLOW_SPACE_CREATE=1` for
 unattended runs.
 
-**One brand, many demos.** Each demo is named `<brand>-<project>`, and that one name is used for the space, the code
-folder, the ACES app id, the API key and the dev port. The harness **never builds into a space that already has
+**One brand, many demos.** Each demo is named `<brand>-<project>`, and that one name is used for the code folder,
+the ACES app id and the API key; the space gets its nice form ("CubeSmart Portal"). Every demo runs on port 3000. The harness **never builds into a space that already has
 models or content**: a given space must be empty, a taken space name stops the run (pick another project), and a
 demo folder only ever resumes its own recorded space.
 

@@ -20,7 +20,7 @@ description: Demo MK I phase 5. Scaffold the ACES Brand Site (pinned create-aces
    - Runs `create-aces-app@<pin> --yes --template brand-site --skin none --optimization --no-demo-content`, which builds next to the
      target and moves in beside `brief.md`, `research/` and `PLAN.md`.
    - Applies the templates.
-   - Picks a stable dev port and writes `.harness.json`.
+   - Uses dev port 3000 (the workspace standard; another only when asked, `--port`) and writes `.harness.json`.
    Pass `--components` for any other components the plan optimizes.
 2. **Wire the demo features** (the templates add files; these edits connect them):
    - `src/app/layout.tsx`: render `<DemoPanel />` after the footer, inside `<body>`, only when `!isEnabled`
@@ -28,6 +28,9 @@ description: Demo MK I phase 5. Scaffold the ACES Brand Site (pinned create-aces
    - If there's no login (`scenario.json` → `"login": false`), delete `src/app/[lang]/login/` and
      `src/libs/features/lib/demo/login-cards.tsx`, and remove `/login` from `qa/pages.json`.
    - Make sure `tsconfig.json` has `"resolveJsonModule": true` (Next's default).
+   - **Preview panel on the live site** (until ACES supports it): `git apply $HARNESS/rules/reference/live-preview-panel.patch`
+     from `$DEMO`, then commit. If it doesn't apply cleanly (another ACES version), port it by hand; the why and the
+     pieces are in `rules/optimization.md` → Preview panel. Log it in `FINDINGS.md` (Framework).
 3. Read `$DEMO/AGENTS.md` (ACES's own guide for this version). It overrides general Next.js knowledge.
 4. Verify:
    ```bash

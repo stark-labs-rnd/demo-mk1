@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+From the ASPCA build (`FINDINGS.md` 3–19) and two decisions from Mike:
+
+- **Space names are nice names.** A new space is called `<brand>-<project>` in capital case with spaces for dashes
+  ("ASPCA Marketing Site"; the brand keeps its capitals). Folder, app id, API key, repo and Vercel project keep the
+  slug. A space with the old slug name still counts as taken.
+- **Vercel deploys are always public.** `deploy.mjs` turns Vercel Authentication off and checks the production URL
+  answers 200 signed out. `--public` and the protected mode are gone, so every Vercel deploy needs `--approve-public`
+  (or `HARNESS_ALLOW_PUBLIC_DEPLOY=1`). Findings 12 and 13 (protection settings, bypass secret) no longer apply.
+- **deploy.mjs:** `--help` prints usage and unknown flags exit 2, never deploying (10). Attended runs need an explicit
+  `--owner` and `--scope` (10, 14). `NEXT_PUBLIC_*` env vars go in as type `config`; a missing or refused
+  `NEXT_PUBLIC_CF_SPACE` / `_ACCESS_TOKEN` / `_PREVIEW_ACCESS_TOKEN` stops the deploy instead of shipping a 500 (11).
+- **`new` reads the deployment from the demo's brief** with the same parser as preflight, so a re-run without
+  `--brief` no longer resets `deploy` to `none` (6).
+- **Dev port 3000** for every demo (was a per-demo port); `DEMO.md` site links are relative, so the run sheet works
+  inside the deployed command center (16, 17).
+- **Geolocation is a scenario kind** (9, 18): `kind: "location"`, `scenario.json → locations` (with `inAudience`),
+  a location switch in the Demo panel and command center, `/api/demo/visitor` → `location`, `setVisitorLocation`, and
+  QA per location. Audiences use one location key, one condition per value, OR'd
+  (`{ locations: { key: "region", values: [...] } }`); `rules/optimization.md` → Geolocation has the rule and when to ask.
+- **Real visitor geolocation** (19): a location scenario also gets the visitor's real location before the first
+  render (`rules/reference/real-geolocation.patch` for `src/proxy.ts` + the `demo/geo.ts` template: Vercel IP headers,
+  or the Experience API's IP lookup locally). The Demo panel switch overrides it and Reset visitor returns to it. QA
+  checks a fresh visitor is geolocated and pins the outside place (`inAudience: false`) for the baseline test.
+- **Preview panel on the live site** (15): required, with `rules/reference/live-preview-panel.patch` (ACES 1.5.0) applied
+  at scaffold until ACES supports it; `qa/preview.spec.ts` checks an override changes the server HTML.
+- **Seed helpers:** `$entry` markers resolve at any depth (4); `link()` targets page keys and `"<type>:<key>"`, and
+  refuses site paths for External Links (4); `upsertType` moves `helpText` to the editor interface (5).
+- **QA templates** use `import.meta.dirname` (ESM) instead of `__dirname` (3).
+- `demo-optimization` re-runs `aces doctor` after seeding: the Experience API can 404 until the first Personalization
+  entries are published (7).
+
 - **Fix: unattended builds never started.** `demo-mk1 new --unattended` passed the prompt right after
   `--allowedTools`, which takes several values, so Claude Code read the prompt as one more tool and stopped before
   doing anything (`--add-dir` has the same shape in attended runs). The prompt now follows `--`, and the dry run

@@ -106,8 +106,35 @@ export const getType = (id) => cma("GET", `/content_types/${id}`);
 /**
  * Create or update a content type. Listed fields replace same-id fields or are
  * appended; fields not listed are kept (CLI fields, nt_experiences…).
+ * A field's `helpText` isn't part of the content type (the CMA rejects it): it's
+ * moved onto the field's editor control after the type is saved.
  */
-export const upsertType = async (id, { name, description, displayField, fields = [] }) => {
+export const upsertType = async (id, { name, description, displayField, fields: given = [] }) => {
+  const help = Object.fromEntries(given.filter((f) => f.helpText).map((f) => [f.id, f.helpText]));
+  const fields = given.map(({ helpText, ...f }) => (void helpText, f));
+  const saved = await putType(id, { name, description, displayField, fields });
+  if (Object.keys(help).length) await setHelpText(id, help);
+  return saved;
+};
+
+/** Help text lives on the editor interface: set it on each field's control. */
+const setHelpText = async (id, help) => {
+  const ei = await cma("GET", `/content_types/${id}/editor_interface`);
+  let changed = false;
+  for (const c of ei.controls ?? []) {
+    if (help[c.fieldId] && c.settings?.helpText !== help[c.fieldId]) {
+      c.settings = { ...(c.settings ?? {}), helpText: help[c.fieldId] };
+      changed = true;
+    }
+  }
+  if (changed)
+    await cma("PUT", `/content_types/${id}/editor_interface`, {
+      body: { controls: ei.controls, sidebar: ei.sidebar, editors: ei.editors, groupControls: ei.groupControls, editorLayout: ei.editorLayout },
+      headers: v(ei),
+    });
+};
+
+const putType = async (id, { name, description, displayField, fields }) => {
   const existing = await getType(id);
   const ordered = existing
     ? [
@@ -324,7 +351,7 @@ export const richLine = (s) =>
  *   { "$entries": ["a:b", "c:d"] }   → array of entry links
  *   { "$asset": "logo" }             → asset link (upsertAsset key)
  *   { "$rich": "Hi {{tag:first-name}}" | ["para 1", "para 2"] } → rich text document
- * Anything else passes through.
+ * at any depth: inside arrays ([{ "$entry": "a:b" }, …]) and nested objects too. Anything else passes through.
  */
 export const resolveFields = async (fields) => {
   const out = {};
@@ -332,11 +359,13 @@ export const resolveFields = async (fields) => {
   return out;
 };
 const resolveValue = (x) => {
-  if (x && typeof x === "object" && !Array.isArray(x)) {
+  if (Array.isArray(x)) return x.map(resolveValue);
+  if (x && typeof x === "object") {
     if ("$entry" in x) return entryLink(ref(x.$entry));
     if ("$entries" in x) return x.$entries.map((r) => entryLink(ref(r)));
     if ("$asset" in x) return assetLink(stableId(`asset:${x.$asset}`));
     if ("$rich" in x) return doc(...[].concat(x.$rich).map(richLine));
+    return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, resolveValue(v)]));
   }
   return x;
 };

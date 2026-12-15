@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import NextLink from "next/link";
 
-import { currentPersonaKey, loginAs, resetVisitor } from "./client";
+import { currentLocationKey, currentPersonaKey, loginAs, resetVisitor, setLocation } from "./client";
 import type { CcLink, CcScenario, CommandCenterData } from "./command-center";
-import { personaByKey } from "./scenario";
+import { locationByKey, personaByKey, scenario } from "./scenario";
 
 /**
  * /command-center (client part): links shown with the current origin (localhost or the deployed URL), each
@@ -100,6 +100,26 @@ export const CommandCenterView = ({ data }: { data: CommandCenterData }) => {
           <p className="text-sm">
             Shows: <em>&ldquo;{s.expect}&rdquo;</em>
           </p>
+        )}
+        {s.kind === "location" && (scenario.locations ?? []).length > 0 && (
+          <div className="flex flex-wrap gap-2" data-slot="command-center-scenario-locations">
+            {scenario.locations.map((l) => (
+              <button
+                key={l.key}
+                type="button"
+                disabled={busy}
+                onClick={act(() => setLocation(l.key, "/"))}
+                className={
+                  l.key === s.location
+                    ? "bg-inverse text-on-inverse rounded px-3 py-1.5 text-sm"
+                    : "border-border rounded border px-3 py-1.5 text-sm"
+                }
+                data-surface={l.key === s.location ? "inverse" : undefined}
+              >
+                📍 {l.label}
+              </button>
+            ))}
+          </div>
         )}
         {p && (
           <button
@@ -198,6 +218,28 @@ export const CommandCenterView = ({ data }: { data: CommandCenterData }) => {
           {data.scenarios.map(scenarioCard)}
         </div>,
       )}
+
+      {(scenario.locations ?? []).length > 0 &&
+        section(
+          "Visitor location (geolocation)",
+          <div className="grid gap-4 md:grid-cols-4" data-slot="command-center-locations">
+            {scenario.locations.map((l) => (
+              <div key={l.key} className="border-border flex flex-col gap-2 rounded-lg border p-4 text-sm">
+                <strong>📍 {l.label}</strong>
+                {l.overview && <span>{l.overview}</span>}
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={locationByKey(currentLocationKey())?.key === l.key}
+                  onClick={act(() => setLocation(l.key, "/"))}
+                  className="border-border self-start rounded border px-3 py-1.5 aria-pressed:font-bold"
+                >
+                  Visit from {l.label.split(",")[0]}
+                </button>
+              </div>
+            ))}
+          </div>,
+        )}
 
       {data.personas.length > 0 &&
         section(

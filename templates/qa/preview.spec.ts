@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 
 /** Draft Mode / Live Preview: the preview URL Contentful uses opens Home in Draft Mode, framable by app.contentful.com. */
-const envFile = path.resolve(__dirname, "../.env.local");
+const envFile = path.resolve(import.meta.dirname, "../.env.local");
 const secret = fs.existsSync(envFile)
   ? fs.readFileSync(envFile, "utf8").match(/^CF_PREVIEW_SECRET=(.*)$/m)?.[1]?.trim().replace(/^["']|["']$/g, "")
   : undefined;
@@ -40,4 +40,19 @@ test("Audiences and experiences use their entry id (preview panel grouping)", as
     const mismatched = items.filter((e) => e.fields[field] && e.fields[field] !== e.sys.id).map((e) => `${e.fields.nt_name ?? e.sys.id}`);
     expect(mismatched, `${type}: ${field} must equal the entry id`).toEqual([]);
   }
+});
+
+// The preview panel is on the live site too, and its overrides reach the server render (rules/optimization.md → Preview panel).
+test("live site: preview panel attaches and an override changes the server HTML", async ({ page }) => {
+  await page.context().clearCookies();
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(page.locator("ctfl-opt-preview-panel")).toHaveCount(1, { timeout: 15_000 });
+  const S = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../demo/scenario.json"), "utf8"));
+  const geo = S.scenarios.find((s: { kind: string }) => s.kind === "location");
+  test.skip(!geo, "no geolocation scenario");
+  // Turn the last audience (NYC tri-state) On in the panel; the bridge refreshes the page.
+  await page.locator("ctfl-opt-preview-panel").getByText("On", { exact: true }).last().dispatchEvent("click");
+  await expect(page.getByText(geo.expect.text).first()).toBeVisible({ timeout: 15_000 });
+  const html = await (await page.request.get("/")).text();
+  expect(html, "server HTML honors the override").toContain(geo.expect.text);
 });
