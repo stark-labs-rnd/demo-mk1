@@ -55,13 +55,15 @@ const launchAgent = (target, prompt, unattended) => {
   const flags = ["--plugin-dir", HARNESS, "--add-dir", target];
   if (unattended) flags.push("-p", "--permission-mode", a["permission-mode"] || "acceptEdits", "--allowedTools", allowed.join(","));
   else if (a["permission-mode"]) flags.push("--permission-mode", a["permission-mode"]);
+  // `--` ends the options: --allowedTools and --add-dir take several values and would read the prompt as one more.
+  const args = [...flags, "--", prompt];
   if (a["dry-run"]) {
-    console.log(JSON.stringify({ cwd: target, command: ["claude", ...flags, prompt], env: { HARNESS_TARGET_DIR: target, HARNESS_UNATTENDED: unattended ? "1" : undefined, HARNESS_ALLOW_SPACE_CREATE: env.HARNESS_ALLOW_SPACE_CREATE } }, null, 2));
+    console.log(JSON.stringify({ cwd: target, command: ["claude", ...args], env: { HARNESS_TARGET_DIR: target, HARNESS_UNATTENDED: unattended ? "1" : undefined, HARNESS_ALLOW_SPACE_CREATE: env.HARNESS_ALLOW_SPACE_CREATE } }, null, 2));
     return 0;
   }
   step(`Starting Claude Code (${unattended ? "unattended" : "attended"}) in ${target}`);
   return (
-    spawnSync("claude", [...flags, prompt], {
+    spawnSync("claude", args, {
       cwd: target,
       stdio: "inherit",
       env: { ...env, HARNESS_TARGET_DIR: target, ...(unattended ? { HARNESS_UNATTENDED: "1" } : {}) },

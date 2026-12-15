@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Fix: unattended builds never started.** `demo-mk1 new --unattended` passed the prompt right after
+  `--allowedTools`, which takes several values, so Claude Code read the prompt as one more tool and stopped before
+  doing anything (`--add-dir` has the same shape in attended runs). The prompt now follows `--`, and the dry run
+  prints the exact argument list that runs. Found starting the ASPCA build from the suits (`demos_mk1_new`).
+
 - **Fix: an unfilled brief parsed as real answers.** `parseBrief` read template placeholders as input: a blank
   brief reported the domain `https://www.brand-domain.com/}}`, an overview and optimization instructions, and the
   Deployment options line (`none | git | vercel … "public" …`) parsed as a public Vercel deploy. Placeholder-only lines
