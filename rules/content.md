@@ -43,8 +43,12 @@ view per type titled with its name, A–Z:
 | Optimization | `nt_audience`, `nt_mergetag`, `nt_experience` (Audience, Dynamic Tag, Optimization) |
 | Components | 🔷 |
 
+Columns: a one-type view never shows Content Type (the folder already says it). Every view shows Name, Updated,
+Author and Status, and page types add Slug, with Specialty Page before it on 📄 Page. Contentful keys these columns by
+each field's internal id (`ladl`), so the script reads the types untransformed to find them.
+
 So **name every new type with its prefix** (`upsertType("faq", { name: "🌐 FAQ" })`), or it gets no view. Contentful's
-own Views and Status folders stay. A view an editor changed (columns, sort) or gave its own filter is kept; views for
+own Views and Status folders stay. A view an editor changed (columns without Content Type, sort) or gave its own filter is kept; views for
 deleted types go. Check without writing: `pnpm demo:views --dry-run`.
 
 ## What to seed
