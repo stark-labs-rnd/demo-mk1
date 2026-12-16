@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Entry views:** every demo space gets the Content sidebar folders Global (🌐), Page Types (📄), Optimization
+  (`nt_*`) and Components (🔷), one view per type, A–Z (Mike's ASPCA layout). `syncEntryViews()` in `lib.mjs`, run by
+  `setup-models`, `seed-optimization` and the new `pnpm demo:views` (`--dry-run`). Hand-edited views survive.
+
 From the ASPCA build (`FINDINGS.md` 3–19) and two decisions from Mike:
 
 - **Space names are nice names.** A new space is called `<brand>-<project>` in capital case with spaces for dashes

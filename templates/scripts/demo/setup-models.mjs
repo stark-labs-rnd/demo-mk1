@@ -5,7 +5,7 @@
  *
  *   pnpm demo:models
  */
-import { addAllowedValues, allowLinkTypes, F, log, setEditor, upsertType } from "./lib.mjs";
+import { addAllowedValues, allowLinkTypes, F, log, setEditor, syncEntryViews, upsertType } from "./lib.mjs";
 
 void addAllowedValues; void allowLinkTypes; void setEditor; void F; void upsertType;
 
@@ -33,3 +33,7 @@ log("🌐 FAQ");
 ------------------------------------------------------------------------ */
 
 log("Model up to date");
+
+// Sidebar views: one per type, in the Global / Page Types / Optimization / Components folders.
+const views = await syncEntryViews();
+log(`Entry views ${views.changed ? "updated" : "up to date"}`);

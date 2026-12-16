@@ -8,7 +8,7 @@
  * Run after seed-content.mjs (baselines must exist). Needs the Contentful
  * Personalization app installed (nt_audience / nt_experience / nt_mergetag types).
  */
-import { cma, entryLink, idOf, log, readScenario, ref, upsertEntry } from "./lib.mjs";
+import { cma, entryLink, idOf, log, readScenario, ref, syncEntryViews, upsertEntry } from "./lib.mjs";
 
 const S = readScenario();
 
@@ -111,4 +111,7 @@ for (const [baselineId, list] of byBaseline) {
 }
 
 void idOf;
+// The nt_* types exist now: give them their Optimization folder views.
+const views = await syncEntryViews();
+log(`Entry views ${views.changed ? "updated" : "up to date"}`);
 console.log("\n  Optimization ready. Experiences and baselines are published.");

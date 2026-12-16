@@ -20,7 +20,8 @@ component in `src/libs/features/lib/<type-plural>/<type>-view/render.tsx`, used 
 whose data its query already has (featured packages on a property), use the entry point with `render="ui"`
 (`<CfPackageCards render="ui" {...data} />`) instead of fetching them again.
 
-**Shared** (FAQs, features, amenities): use `upsertType` in `setup-models.mjs` with the 🌐 prefix in the name,
+**Shared** (FAQs, features, amenities): use `upsertType` in `setup-models.mjs` with the 🌐 prefix in the name (the
+prefix also files it in the Global sidebar folder: `rules/content.md` → Entry views),
 reference it from components or pages, and render it where the plan says.
 
 **External system** (inventory, stores, products owned by another system):
