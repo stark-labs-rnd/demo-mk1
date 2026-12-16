@@ -25,10 +25,31 @@ copied from the harness. The demo owns these scripts, so they still work after t
 | `scripts/demo/setup-models.mjs` | Fields on ACES types + new types (`upsertType`), editor widgets |
 | `scripts/demo/seed-content.mjs` | Assets, the Apps entry (logo, nav, footer), pages and their components, custom-type entries |
 | `scripts/demo/seed-optimization.mjs` | Audiences, variants, experiences and the A/B test from `demo/scenario.json`; attaches them to baselines |
+| `scripts/demo/setup-views.mjs` | The entry-list sidebar folders (see below). `setup-models` and `seed-optimization` run it at the end too |
 | `scripts/demo/reset.mjs` | Puts the demo back to its starting state (see below) |
 
 Run them with `node --env-file=.env.local scripts/demo/<name>.mjs`. `lib.mjs` reads the space from
 `.env.local` and the management token from `CONTENTFUL_MANAGEMENT_TOKEN` or `NEXT_CF_MANAGEMENT_TOKEN`.
+
+## Entry views
+
+Every demo space gets the same sidebar in the Content tab, built from the type names (ACES prefixes them), one
+view per type titled with its name, A–Z:
+
+| Folder | Types |
+|---|---|
+| Global | 🌐 (Apps, Image, Internal/External Link, Metadata, Person, Quote, Video, shared custom types) |
+| Page Types | 📄 (Page, Article, PDF Document, routed custom types) |
+| Optimization | `nt_audience`, `nt_mergetag`, `nt_experience` (Audience, Dynamic Tag, Optimization) |
+| Components | 🔷 |
+
+Columns: a one-type view never shows Content Type (the folder already says it). Every view shows Name, Updated,
+Author and Status, and page types add Slug, with Specialty Page before it on 📄 Page. Contentful keys these columns by
+each field's internal id (`ladl`), so the script reads the types untransformed to find them.
+
+So **name every new type with its prefix** (`upsertType("faq", { name: "🌐 FAQ" })`), or it gets no view. Contentful's
+own Views and Status folders stay. A view an editor changed (columns without Content Type, sort) or gave its own filter is kept; views for
+deleted types go. Check without writing: `pnpm demo:views --dry-run`.
 
 ## What to seed
 

@@ -57,6 +57,7 @@ pkg.scripts = {
   "demo:models": "node --env-file=.env.local scripts/demo/setup-models.mjs",
   "demo:seed": "node --env-file=.env.local scripts/demo/seed-content.mjs",
   "demo:optimization": "node --env-file=.env.local scripts/demo/seed-optimization.mjs",
+  "demo:views": "node --env-file=.env.local scripts/demo/setup-views.mjs",
   "demo:reset": "node --env-file=.env.local scripts/demo/reset.mjs",
   qa: "playwright test -c qa/playwright.config.ts",
 };

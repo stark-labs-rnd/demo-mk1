@@ -371,3 +371,91 @@ const resolveValue = (x) => {
 };
 
 export const readScenario = () => JSON.parse(fs.readFileSync(path.join(ROOT, "demo/scenario.json"), "utf8"));
+
+/* ------------------------------------------------------- entry views */
+
+/**
+ * The entry-list sidebar folders every demo space gets, built from the content
+ * type names (ACES prefixes them): 🌐 Global, 📄 Page Types, nt_* Optimization,
+ * 🔷 Components. One view per type, titled with the type's name, A–Z.
+ *
+ * Columns: a one-type view never shows Content Type. Every view shows Name,
+ * Updated, Author and Status; page types add Specialty Page (when the type has
+ * it) and Slug after Name. The web app keys field columns by the field's
+ * internal id ("ladl"), not its API name, so types are read untransformed.
+ */
+export const VIEW_FOLDERS = [
+  { title: "Global", match: (ct) => ct.name.startsWith("🌐") },
+  { title: "Page Types", match: (ct) => ct.name.startsWith("📄") },
+  { title: "Optimization", match: (ct) => ct.sys.id.startsWith("nt_") },
+  { title: "Components", match: (ct) => ct.name.startsWith("🔷") },
+];
+const VIEW_DEFAULTS = {
+  searchText: "",
+  searchFilters: [],
+  displayedFieldIds: ["contentType", "updatedAt", "author"],
+  order: { fieldId: "updatedAt", direction: "descending" },
+  roles: null,
+};
+const PAGE_COLUMNS = ["specialtyPage", "slug"];
+/** Columns for a one-type view: page types get their slug (and Specialty Page) columns. */
+const typeColumns = (ct) => {
+  const internal = (apiName) => (ct.fields ?? []).find((x) => (x.apiName ?? x.id) === apiName && !x.disabled && !x.omitted)?.id;
+  const extra = ct.name.startsWith("📄") ? PAGE_COLUMNS.map(internal).filter(Boolean) : [];
+  return ["name", ...extra, "updatedAt", "author", "status"];
+};
+/** Columns nobody chose: the defaults Contentful and earlier harness runs wrote. Anything else is an editor's. */
+const untouched = (cols = []) => !cols.length || cols.includes("contentType");
+const viewId = (key) => stableId(`view:${key}`).slice(0, 16);
+/** Contentful's own folders, written only when the space has no UI config yet. */
+const BUILTIN_FOLDERS = () => [
+  { id: "default", title: "Views", views: [{ id: viewId("all"), title: "All", contentTypeId: null, ...VIEW_DEFAULTS }] },
+  {
+    id: viewId("status"),
+    title: "Status",
+    views: ["Published", "Changed", "Draft", "Archived"].map((s) => ({
+      id: viewId(`status:${s}`),
+      title: s,
+      contentTypeId: null,
+      ...VIEW_DEFAULTS,
+      searchFilters: [["__status", "", s.toLowerCase()]],
+    })),
+  },
+];
+
+/**
+ * Create or refresh the folders above (idempotent). Views already in a folder
+ * keep their id, columns and sort, so changes an editor made by hand survive;
+ * a view whose type was deleted goes, and views with their own filters stay.
+ * Other folders are left alone. Returns the folders' view counts.
+ */
+export const syncEntryViews = async ({ dryRun = false } = {}) => {
+  const types = (await cma("GET", "/content_types?limit=1000", { headers: { "X-Contentful-Skip-Transformation": "true" } })).items;
+  const current = await cma("GET", "/ui_config");
+  const folders = current?.entryListViews ? structuredClone(current.entryListViews) : BUILTIN_FOLDERS();
+  const byId = new Map(types.map((t) => [t.sys.id, t]));
+  const plain = (v) => v.contentTypeId && !v.searchText && !(v.searchFilters ?? []).length;
+  const summary = {};
+  for (const spec of VIEW_FOLDERS) {
+    const want = types.filter(spec.match).sort((a, b) => a.name.localeCompare(b.name));
+    let folder = folders.find((f) => f.title === spec.title);
+    if (!want.length && !folder) continue;
+    if (!folder) folders.push((folder = { id: viewId(`folder:${spec.title}`), title: spec.title, views: [] }));
+    const old = folder.views ?? [];
+    const typeViews = want.map((t) => {
+      const had = old.find((v) => plain(v) && v.contentTypeId === t.sys.id);
+      const cols = typeColumns(t);
+      if (!had) return { id: viewId(`type:${t.sys.id}`), title: t.name, contentTypeId: t.sys.id, ...VIEW_DEFAULTS, displayedFieldIds: cols };
+      return { ...had, title: t.name, displayedFieldIds: untouched(had.displayedFieldIds) ? cols : had.displayedFieldIds };
+    });
+    const custom = old.filter((v) => !plain(v) && (!v.contentTypeId || byId.has(v.contentTypeId)));
+    folder.views = [...typeViews, ...custom];
+    summary[spec.title] = folder.views.length;
+  }
+  const changed = JSON.stringify(folders) !== JSON.stringify(current?.entryListViews ?? null);
+  if (changed && !dryRun) {
+    const { sys, ...rest } = current ?? { assetListViews: [] };
+    await cma("PUT", "/ui_config", { body: { ...rest, entryListViews: folders }, headers: current ? v(current) : {} });
+  }
+  return { changed, folders: summary, entryListViews: folders };
+};
