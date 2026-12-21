@@ -15,7 +15,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
-import { archiveEntry, cma, ENVIRONMENT, entryLink, patchEntry, readScenario, ref, removeLinks, ROOT, SPACE_BASE, upsertEntry, LOCALE } from "./lib.mjs";
+import { archiveEntry, cma, ENVIRONMENT, entryLink, flush, patchEntry, readScenario, ref, removeLinks, ROOT, SPACE_BASE, upsertEntry, LOCALE } from "./lib.mjs";
 
 const dry = process.argv.includes("--dry-run");
 const S = readScenario();
@@ -37,6 +37,8 @@ if (A.draft?.entry) {
     if (target && !dry && (await removeLinks(target, field, [ref(A.draft.entry)]))) say(`removed it from ${entry}.${field}`);
   }
 }
+
+await flush();
 
 /* 2. UI-made experiences on our baselines ------------------------------- */
 const ours = new Set(

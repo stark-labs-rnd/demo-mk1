@@ -9,10 +9,11 @@ import { expect, test, type Page } from "@playwright/test";
  */
 const S = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../demo/scenario.json"), "utf8"));
 
+// Each test gets a new browser context (empty storage), so a fresh visitor only needs no cookies. Never open a site
+// page here: its Optimization SDK keeps running and can write its own ctfl-opt-aid after the test's API login, so the
+// variant intermittently doesn't show (LifeLabs finding 8).
 const fresh = async (page: Page) => {
-  await page.context().clearCookies();
-  await page.goto("/");
-  await page.evaluate(() => localStorage.clear());
+  await page.goto("about:blank");
   await page.context().clearCookies();
 };
 
@@ -87,19 +88,24 @@ test("location: a fresh visitor is geolocated on the first page view", async ({ 
 
 // Every demo location says whether the geo audience should match it (`inAudience`): the ones inside get the
 // variant, the ones outside keep the baseline. Proves each OR'd value of the rule, and that nothing else matches.
-const geo = S.scenarios.find((s: { kind: string }) => s.kind === "location");
-for (const l of (S.locations ?? []) as { key: string; label: string; inAudience?: boolean }[]) {
+// A demo can have several location scenarios (one per province or region): each place expects the scenario whose
+// audience holds its value for the audience's location key (LifeLabs: Ontario and BC).
+type Geo = { kind: string; expect: { text: string }; audience: { name: string; locations?: { key: string; values: string[] } } };
+const geos = S.scenarios.filter((s: Geo) => s.kind === "location") as Geo[];
+const geo = geos[0];
+for (const l of (S.locations ?? []) as { key: string; label: string; inAudience?: boolean; location?: Record<string, string> }[]) {
   if (!geo || l.inAudience === undefined) continue;
+  const own = geos.find((g) => g.audience.locations && g.audience.locations.values.includes(l.location?.[g.audience.locations.key] ?? "")) ?? geo;
   test(`location: ${l.key}`, async ({ page }) => {
     await fresh(page);
     const res = await page.request.post("/api/demo/visitor", { data: { action: "location", location: l.key, path: "/" } });
     expect(res.ok(), "set location").toBe(true);
     const matched = (await res.json()).audiences.length > 0;
-    expect(matched, `${l.label} ${l.inAudience ? "is" : "is not"} in "${geo.audience.name}"`).toBe(l.inAudience);
-    if (l.inAudience) await expectOnHome(page, "/", geo.expect.text);
+    expect(matched, `${l.label} ${l.inAudience ? "is" : "is not"} in "${own.audience.name}"`).toBe(l.inAudience);
+    if (l.inAudience) await expectOnHome(page, "/", own.expect.text);
     else {
       await page.goto("/", { waitUntil: "networkidle" });
-      await expect(page.getByText(geo.expect.text)).toHaveCount(0);
+      for (const g of geos) await expect(page.getByText(g.expect.text)).toHaveCount(0);
     }
   });
 }

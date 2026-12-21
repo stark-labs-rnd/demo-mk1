@@ -21,6 +21,9 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 1,
+  // Fail fast: when pages fail, it's almost always one shared cause (a GraphQL error, a missing env var), so stop after
+  // a few instead of waiting out every page on both projects. QA_MAX_FAILURES=0 runs everything.
+  maxFailures: Number(process.env.QA_MAX_FAILURES ?? 3),
   reporter: [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]],
   use: { baseURL, screenshot: "on", trace: "retain-on-failure" },
   projects: [

@@ -20,6 +20,10 @@ component in `src/libs/features/lib/<type-plural>/<type>-view/render.tsx`, used 
 whose data its query already has (featured packages on a property), use the entry point with `render="ui"`
 (`<CfPackageCards render="ui" {...data} />`) instead of fetching them again.
 
+**Type ids:** Contentful's GraphQL API names each type after its id, so an id that matches one of its own types
+(`location`, `asset`, `entry`, `query`, or ending in `Collection` / `Filter` / `Order`) breaks every query on the
+site. `upsertType` refuses them; pick a specific id instead (`serviceCentre`, not `location`).
+
 **Shared** (FAQs, features, amenities): use `upsertType` in `setup-models.mjs` with the 🌐 prefix in the name (the
 prefix also files it in the Global sidebar folder: `rules/content.md` → Entry views),
 reference it from components or pages, and render it where the plan says.

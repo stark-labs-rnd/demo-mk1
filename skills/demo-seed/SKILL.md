@@ -21,11 +21,18 @@ description: Demo MK I phase 9. Seed the Contentful space with the demo content 
    - **Apps entry:** logo, knockout logo, main nav matching the brand's, a **Log in** button in the secondary nav (if
      there's a login), footer columns, copyright with "Demo site".
    - **Authoring story:** the build-it-live draft (`{ publish: false }`).
-2. Run it: `pnpm demo:seed`. Run it a **second time** too, to prove it's idempotent (no duplicates, no errors).
-3. Update `qa/pages.json` with every seeded route.
-4. Load each page at `pnpm dev`. No skeletons, no `{{…}}`, real images.
+   Order doesn't matter: the calls plan the entries and `await flush()` at the end applies them together
+   (`rules/content.md` → Seed writes), so a button can link to a page the script creates further down.
+2. Check it first: `pnpm demo:seed --dry-run` (reads only, writes nothing). Fix **everything** it lists in one go,
+   then dry-run again until it reports 0 problems.
+3. Run it: `pnpm demo:seed`. Run it a **second time** too, to prove it's idempotent: the second run must report
+   nothing written ("0 new", every entry unchanged).
+   - After a later fix (copy, a footer link, an image), just run it again: only the changed entries are written.
+4. Update `qa/pages.json` with every seeded route.
+5. Load each page at `pnpm dev`. No skeletons, no `{{…}}`, real images.
 
 ## Exit check
 
 `pnpm qa -- --grep renders` passes for every page in `qa/pages.json` (with the site running), and the second
-seed run created nothing new.
+seed run wrote nothing. The render check stops after 3 failures (they share a cause): fix that cause, then re-run.
+`QA_MAX_FAILURES=0` runs every page when you need the full list.

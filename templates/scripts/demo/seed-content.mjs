@@ -9,7 +9,7 @@
  * Keys are stable: "hero:home" is always the same entry. demo/scenario.json
  * refers to entries by these keys ({"$entry": "hero:home"}).
  */
-import { cma, doc, entryLink, findEntries, idOf, log, para, patchEntry, upsertAsset, upsertEntry } from "./lib.mjs";
+import { cma, doc, entryLink, findEntries, flush, idOf, log, para, patchEntry, upsertAsset, upsertEntry } from "./lib.mjs";
 
 /* ============================================================ building blocks */
 
@@ -156,4 +156,5 @@ if (apps) {
 }
 
 void cma;
+await flush(); // check everything, then write what changed (--dry-run: check only)
 console.log("\n  Content seeded.");
