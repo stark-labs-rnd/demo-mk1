@@ -17,7 +17,8 @@
  * identical in Contentful are skipped; the rest are written a few at a time and
  * published last. A plan is applied by `await flush()` (call it at the end of a
  * script), automatically before any direct `cma()` call, and when the script
- * ends. `--dry-run` (or DEMO_SEED_DRY=1) checks and reports without writing.
+ * ends. `--dry-run` (or DEMO_SEED_DRY=1) checks and reports without writing;
+ * `--verbose` lists what gets written; `--force` rewrites unchanged entries too.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -58,6 +59,8 @@ export const log = (m) => console.log(`  ✓ ${m}`);
 export const DRY = process.argv.includes("--dry-run") || env("DEMO_SEED_DRY") === "1";
 /** --verbose: list each entry that gets written and which fields changed. */
 const VERBOSE = process.argv.includes("--verbose");
+/** --force: write and publish every planned entry, even unchanged ones (e.g. to undo edits made in Contentful). */
+const FORCE = process.argv.includes("--force");
 
 /** Requests per second to the CMA (its limit is 10/s per token). Requests are spaced to stay under it. */
 const RPS = Number(env("CMA_RPS") || 8);
@@ -602,7 +605,7 @@ const apply = async () => {
   // What actually changes.
   const writes = entries.filter((e) => {
     const ex = existing.get(e.id);
-    if (!ex || ex.sys.archivedVersion) return true;
+    if (FORCE || !ex || ex.sys.archivedVersion) return true;
     const same = canon(stored(ex.fields)) === canon(stored(finals.get(e.id)));
     const published = !!ex.sys.publishedVersion && ex.sys.version === ex.sys.publishedVersion + 1;
     const draft = !ex.sys.publishedVersion;

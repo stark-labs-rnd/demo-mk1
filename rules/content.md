@@ -22,7 +22,8 @@ copied from the harness. The demo owns these scripts, so they still work after t
 - **Check before writing:** `pnpm demo:seed --dry-run` reads only. It lists **every** problem at once (allowed values,
   unique titles, required fields, unknown fields, missing or wrong-type link targets, rich-text nodes, list sizes and
   formats) and what a run would create, update or leave alone. `--verbose` names each entry it would write and the
-  fields that changed, which also shows content edited in Contentful by hand (a re-seed would undo it).
+  fields that changed, which also shows content edited in Contentful by hand (a re-seed would undo it). `--force`
+  rewrites and republishes every entry, unchanged or not.
 - **Re-running is cheap:** only changed entries are written, so after a copy fix just run the seed again. No
   partial-seed flags needed.
 - **One locale (`en-US`)** unless the brief asks for more. Translations go through the same calls:

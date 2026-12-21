@@ -15,7 +15,9 @@ From the LifeLabs build's timing review (seeding was the heaviest phase: 9 full 
   - **Writes a few at a time and publishes last**, spaced under the CMA rate limit (`CMA_RPS`, default 8/s). Order no
     longer matters: a link can point at a page created further down the script.
   - `--dry-run` (or `DEMO_SEED_DRY=1`) checks and reports what would be created, updated or left alone; `--verbose`
-    names each entry written and the fields that changed (it also exposes hand edits a re-seed would undo).
+    names each entry written and the fields that changed (it also exposes hand edits a re-seed would undo); `--force`
+    rewrites everything. Tested in a copy of the LifeLabs space: all 240 entries rewritten and published in 69 s
+    (one full seed took 2–4 minutes before), the re-run wrote nothing in 7 s, and `demo:reset` kept the French.
   - **Merges keep other locales**, and `upsertEntry` / `patchEntry` take `{ locale }` for translations. Before, a
     merge replaced the whole field: LifeLabs' `demo:reset` restored the Home hero's English and wiped its French.
 - **Reserved content type ids are refused** (`upsertType` → `checkTypeId`): ids that become one of Contentful's own
