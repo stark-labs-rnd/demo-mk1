@@ -8,7 +8,7 @@
  * Run after seed-content.mjs (baselines must exist). Needs the Contentful
  * Personalization app installed (nt_audience / nt_experience / nt_mergetag types).
  */
-import { cma, entryLink, idOf, log, readScenario, ref, syncEntryViews, upsertEntry } from "./lib.mjs";
+import { cma, entryLink, flush, idOf, log, readScenario, ref, syncEntryViews, upsertEntry } from "./lib.mjs";
 
 const S = readScenario();
 
@@ -92,6 +92,7 @@ for (const sc of S.scenarios) {
 }
 
 /* ------------------------------------------- attach in priority order */
+await flush(); // tags, audiences, variants and experiences in one checked batch
 const order = S.experienceOrder ?? S.scenarios.map((s) => s.key);
 for (const [baselineId, list] of byBaseline) {
   list.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));

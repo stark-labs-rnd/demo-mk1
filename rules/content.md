@@ -13,10 +13,23 @@ copied from the harness. The demo owns these scripts, so they still work after t
   created. To retire an entry, archive it (reversible).
 - **Assets as bytes:** brand CDNs often block Contentful's URL fetcher, so download first and upload with
   `upsertAsset` (upload API → process → publish).
-- **Publish in dependency order:** assets, then leaf entries (links, buttons, images, FAQs), then components, then
-  pages, then the Apps entry. `upsertEntry` publishes by default.
-- **One locale (`en-US`)** unless the brief asks for more.
-- **Rate limits:** `lib.mjs` retries 429s. Don't add parallel bursts beyond ~5 at once.
+- **Seed writes are planned, checked, then applied** (`lib.mjs` → Seed plan). `upsertEntry`, `patchEntry`,
+  `upsertAsset` (and `image`, `button`, `page`…) record the entry and return its id at once; `await flush()` at the
+  end of the script (or any direct `cma()` call) checks the whole batch against the content model, skips entries
+  already identical in Contentful, writes the rest a few at a time and publishes them last. So order doesn't matter:
+  link to a page before the script creates it. Don't hand-roll `cma("PUT")` writes for seed content: they split the
+  batch and skip the check.
+- **Check before writing:** `pnpm demo:seed --dry-run` reads only. It lists **every** problem at once (allowed values,
+  unique titles, required fields, unknown fields, missing or wrong-type link targets, rich-text nodes, list sizes and
+  formats) and what a run would create, update or leave alone. `--verbose` names each entry it would write and the
+  fields that changed, which also shows content edited in Contentful by hand (a re-seed would undo it). `--force`
+  rewrites and republishes every entry, unchanged or not.
+- **Re-running is cheap:** only changed entries are written, so after a copy fix just run the seed again. No
+  partial-seed flags needed.
+- **One locale (`en-US`)** unless the brief asks for more. Translations go through the same calls:
+  `upsertEntry(type, key, fields, { locale: "fr-CA" })` or `patchEntry(id, fields, { locale: "fr-CA" })`. A merge keeps
+  the entry's other locales.
+- **Rate limits:** `lib.mjs` spaces requests under the CMA limit (`CMA_RPS`, default 8/s) and retries 429s.
 
 ## Scripts in the demo
 

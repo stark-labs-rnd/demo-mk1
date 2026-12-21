@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+From the LifeLabs build's timing review (seeding was the heaviest phase: 9 full seed runs, about 28 minutes):
+
+- **Seed writes are planned, checked, then applied** (`templates/scripts/demo/lib.mjs` → Seed plan).
+  `upsertEntry` / `patchEntry` / `upsertAsset` record the entry and return its id at once; `flush()` (end of the
+  script, before any direct `cma()` call, and on exit) applies the batch:
+  - **Checks the whole batch before writing anything** and lists every problem together: allowed values, unique
+    fields (against the space too), required fields, unknown fields, missing or wrong-type link targets, rich-text
+    node types, list sizes, ranges and formats. LifeLabs found four of these one 2–3 minute run at a time.
+  - **Skips entries already identical in Contentful**, so a re-run writes only what changed (LifeLabs: 238 of 240
+    unchanged, checked in 7 seconds). No partial-seed flags needed.
+  - **Writes a few at a time and publishes last**, spaced under the CMA rate limit (`CMA_RPS`, default 8/s). Order no
+    longer matters: a link can point at a page created further down the script.
+  - `--dry-run` (or `DEMO_SEED_DRY=1`) checks and reports what would be created, updated or left alone; `--verbose`
+    names each entry written and the fields that changed (it also exposes hand edits a re-seed would undo); `--force`
+    rewrites everything. Tested in a copy of the LifeLabs space: all 240 entries rewritten and published in 69 s
+    (one full seed took 2–4 minutes before), the re-run wrote nothing in 7 s, and `demo:reset` kept the French.
+  - **Merges keep other locales**, and `upsertEntry` / `patchEntry` take `{ locale }` for translations. Before, a
+    merge replaced the whole field: LifeLabs' `demo:reset` restored the Home hero's English and wiped its French.
+- **Reserved content type ids are refused** (`upsertType` → `checkTypeId`): ids that become one of Contentful's own
+  GraphQL types (`location`, `asset`, `entry`, …, or ending in `Collection` / `Filter` / `Order`) broke every query
+  on the LifeLabs site until the type was renamed (about 13 minutes).
+- **QA fails fast:** `playwright.config.ts` stops after 3 failures (`QA_MAX_FAILURES`, 0 = all). LifeLabs' render
+  check spent 9 minutes failing every page for one cause.
+- **Optimization spec:** `fresh()` no longer opens a site page (its SDK could write a visitor id after the test's
+  login: intermittent baseline, LifeLabs finding 8); the per-location tests expect the scenario whose audience holds
+  that place, so demos with several location scenarios (Ontario and BC) pass.
+
 - **Entry views:** every demo space gets the Content sidebar folders Global (🌐), Page Types (📄), Optimization
   (`nt_*`) and Components (🔷), one view per type, A–Z (Mike's ASPCA layout). One-type views drop the Content Type column: Name, Updated,
   Author, Status, plus Slug on page types (and Specialty Page on 📄 Page). `syncEntryViews()` in `lib.mjs`, run by
