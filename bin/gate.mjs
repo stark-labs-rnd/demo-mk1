@@ -3,6 +3,7 @@
  * QA gate for a demo. Runs the checks in order, then writes qa/report.md.
  *
  *   node bin/gate.mjs --target <dir> [--skip build] [--only playwright]
+ *   (--only merges its checks into the existing qa/report.md and keeps the Brand review)
  *
  *   0. rsc         "use client" only where interaction needs it (files the demo added)
  *      structure   src/app holds route files only (rules/implementation.md)
@@ -144,24 +145,52 @@ if (want("playwright")) {
   } catch {}
 }
 
-const passed = results.every((r) => r.passed);
+/**
+ * --only re-runs some checks: merge them into the existing report instead of replacing it, so the other checks'
+ * rows, their failure details and the qa agent's Brand review survive (LifeLabs finding 11). A full run starts a
+ * fresh report; the qa agent writes the Brand review after it.
+ */
+const reportFile = path.join(target, "qa/report.md");
+const previous = only && fs.existsSync(reportFile) ? fs.readFileSync(reportFile, "utf8") : null;
+const sectionsOf = (md) => {
+  const out = new Map();
+  const parts = md.split(/^## /m).slice(1);
+  for (const p of parts) out.set(p.slice(0, p.indexOf("\n")).trim(), `## ${p.replace(/\s+$/, "")}\n`);
+  return out;
+};
+const rows = new Map();
+let brand = ["## Brand review", "", "_Filled in by the qa agent from qa/test-results/ screenshots vs research/._", ""].join("\n");
+const details = new Map();
+if (previous) {
+  for (const m of previous.matchAll(/^\| (\S+) \| (pass|\*\*FAIL\*\*) \| (\d+)s \|$/gm))
+    rows.set(m[1], { key: m[1], passed: m[2] === "pass", seconds: Number(m[3]), kept: true });
+  const secs = sectionsOf(previous);
+  if (secs.has("Brand review")) brand = secs.get("Brand review");
+  for (const [k, v] of secs) if (k !== "Brand review" && rows.has(k) && !rows.get(k).passed) details.set(k, v);
+}
+for (const r of results) {
+  rows.set(r.key, r);
+  details.delete(r.key);
+  if (!r.passed) details.set(r.key, [`## ${r.key}`, "", "```", r.tail, "```", ""].join("\n"));
+}
+const all = [...rows.values()];
+const passed = all.every((r) => r.passed);
+const rerun = previous ? ` · re-ran ${results.map((r) => r.key).join(", ") || "nothing"} (--only); other rows are from the last run` : "";
 const report = [
   `# QA gate: ${passed ? "PASSED" : "FAILED"}`,
   "",
-  `${new Date().toISOString()} · ${state.harness} · ${state.framework} · port ${port}`,
+  `${new Date().toISOString()} · ${state.harness} · ${state.framework} · port ${port}${rerun}`,
   "",
   "| Check | Result | Time |",
   "|---|---|---|",
-  ...results.map((r) => `| ${r.key} | ${r.passed ? "pass" : "**FAIL**"} | ${r.seconds}s |`),
+  ...all.map((r) => `| ${r.key} | ${r.passed ? "pass" : "**FAIL**"} | ${r.seconds}s |`),
   "",
-  ...results.filter((r) => !r.passed).flatMap((r) => [`## ${r.key}`, "", "```", r.tail, "```", ""]),
-  "## Brand review",
-  "",
-  "_Filled in by the qa agent from qa/test-results/ screenshots vs research/._",
+  ...[...details.values()].map((d) => d.replace(/\s+$/, "") + "\n"),
+  brand.replace(/\s+$/, ""),
   "",
 ].join("\n");
 fs.mkdirSync(path.join(target, "qa"), { recursive: true });
-fs.writeFileSync(path.join(target, "qa/report.md"), report);
+fs.writeFileSync(reportFile, report);
 step(passed ? "Gate PASSED" : "Gate FAILED");
 console.log(`  qa/report.md`);
 process.exit(passed ? 0 : 1);
