@@ -762,8 +762,11 @@ const VIEW_DEFAULTS = {
   searchFilters: [],
   displayedFieldIds: ["contentType", "updatedAt", "author"],
   order: { fieldId: "updatedAt", direction: "descending" },
-  roles: null,
+  roles: [], // The CMA rejects null here (422 "roles … expected type: Array"; LifeLabs finding 3).
 };
+/** Views written before that change (or by Contentful itself) can still hold roles: null: send them as []. */
+const fixRoles = (folders) =>
+  folders.map((f) => ({ ...f, views: (f.views ?? []).map((v) => (v.roles == null ? { ...v, roles: [] } : v)) }));
 const PAGE_COLUMNS = ["specialtyPage", "slug"];
 /** Columns for a one-type view: page types get their slug (and Specialty Page) columns. */
 const typeColumns = (ct) => {
@@ -799,7 +802,7 @@ const BUILTIN_FOLDERS = () => [
 export const syncEntryViews = async ({ dryRun = false } = {}) => {
   const types = (await cma("GET", "/content_types?limit=1000", { headers: { "X-Contentful-Skip-Transformation": "true" } })).items;
   const current = await cma("GET", "/ui_config");
-  const folders = current?.entryListViews ? structuredClone(current.entryListViews) : BUILTIN_FOLDERS();
+  const folders = current?.entryListViews ? fixRoles(structuredClone(current.entryListViews)) : BUILTIN_FOLDERS();
   const byId = new Map(types.map((t) => [t.sys.id, t]));
   const plain = (v) => v.contentTypeId && !v.searchText && !(v.searchFilters ?? []).length;
   const summary = {};
@@ -822,7 +825,8 @@ export const syncEntryViews = async ({ dryRun = false } = {}) => {
   const changed = JSON.stringify(folders) !== JSON.stringify(current?.entryListViews ?? null);
   if (changed && !dryRun) {
     const { sys, ...rest } = current ?? { assetListViews: [] };
-    await cma("PUT", "/ui_config", { body: { ...rest, entryListViews: folders }, headers: current ? v(current) : {} });
+    const body = { ...rest, entryListViews: folders, ...(rest.assetListViews ? { assetListViews: fixRoles(rest.assetListViews) } : {}) };
+    await cma("PUT", "/ui_config", { body, headers: current ? v(current) : {} });
   }
   return { changed, folders: summary, entryListViews: folders };
 };
