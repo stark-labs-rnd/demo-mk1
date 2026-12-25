@@ -4,7 +4,7 @@
  *
  *   node bin/environment.mjs --target <dir> --brand "<Brand>" [--project marketing-site] [--create]
  *                            [--space <id>] [--org <id>] [--environment master] [--data-bucket development]
- *                            [--rebucket] [--json]
+ *                            [--rebucket] [--skip-probe] [--json]
  *
  *   The demo is named <brand>-<project> (cubesmart-marketing-site, cubesmart-portal…): one brand, many demos.
  *   1. Space, in this order:
@@ -18,7 +18,9 @@
  *   2. API key "<brand>-<project> (Demo MK I)": the Delivery and Preview tokens the scaffold uses.
  *   3. Contentful Personalization app: installed (this accepts the Marketplace terms for the app).
  *   4. Data bucket: the space environment is connected to it (default "development").
- *   5. Personalization content types (nt_mergetag, nt_audience, nt_experience): created if the app didn't.
+ *   5. Experience API probe: one real page event must get a profile back. If the connection still 404s
+ *      (ERR_CONFIG_NOT_FOUND), the same connection is re-saved once and probed again. --skip-probe skips it.
+ *   6. Personalization content types (nt_mergetag, nt_audience, nt_experience): created if the app didn't.
  *
  * Idempotent: re-running checks each step and changes only what's missing. Writes the non-secret results to
  * <target>/.harness.json (slug, project, space, environment, organization, apiKeyId, dataBucket). Never prints tokens.
@@ -219,6 +221,56 @@ if (!conn) {
   WARN(`Already connected to data bucket "${conn.dataBucket}" (not "${bucket.slug}"); kept. Pass --rebucket to move it`);
 }
 result.dataBucket = conn && !a.rebucket ? conn.dataBucket : bucket.slug;
+
+/* ------------------------------------------- Experience API: is it really live? */
+// A connection can exist and still not serve: LifeLabs' answered 404 ERR_CONFIG_NOT_FOUND for 2 hours while
+// `aces doctor` said "connected" (it sends no events, and the 400 it gets back is validation, not a config).
+// Probe with one real page event; if it still 404s after a short wait, re-save the same connection once (no move),
+// which made the API answer within a minute. rules/known-issues.md → "Experience API 404 after connecting".
+const experienceStatus = async () => {
+  const now = new Date().toISOString();
+  const page = { title: "Demo MK I probe", path: "/", url: "https://demo-mk1.invalid/", referrer: "", search: "", query: {} };
+  const event = {
+    type: "page", channel: "server", messageId: crypto.randomUUID(), originalTimestamp: now, timestamp: now, sentAt: now,
+    properties: page,
+    context: { campaign: {}, gdpr: { isConsentGiven: true }, library: { name: "demo-mk1-probe", version: "1.0.0" }, locale: "en-US", page, userAgent: "demo-mk1" },
+  };
+  try {
+    const res = await fetch(
+      `https://experience.ninetailed.co/v3/spaces/${encodeURIComponent(space)}/environments/${encodeURIComponent(environment)}/profiles?locale=en-US`,
+      { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ events: [event] }), signal: AbortSignal.timeout(10_000) },
+    );
+    if (res.ok) return "live";
+    const text = await res.text().catch(() => "");
+    return res.status === 404 ? "not-found" : `HTTP ${res.status} ${text.slice(0, 120)}`;
+  } catch (e) {
+    return `unreachable (${e.message})`;
+  }
+};
+const waitLive = async (seconds) => {
+  let last;
+  for (let t = 0; t <= seconds; t += 10) {
+    last = await experienceStatus();
+    if (last === "live" || !["not-found"].includes(last)) return last;
+    if (t < seconds) await new Promise((r) => setTimeout(r, 10_000));
+  }
+  return last;
+};
+if (!a["skip-probe"]) {
+  STEP("Experience API");
+  let live = await waitLive(result.created.includes("connection") ? 60 : 10);
+  if (live === "not-found" && result.connectionId) {
+    WARN("The Experience API still answers 404 for this environment: re-saving the connection once");
+    await p13n(nt, "PATCH", `${connections}/${result.connectionId}`, { dataBucket: result.dataBucket });
+    result.resavedConnection = true;
+    live = await waitLive(120);
+  }
+  result.experienceApi = live;
+  if (live === "live") OK("Experience API serves this environment (a real page event got a profile back)");
+  else if (live === "not-found")
+    WARN("The Experience API still answers 404 after a re-save. Pages will render baseline content until it goes live; check the Personalization app's configuration (rules/known-issues.md)");
+  else WARN(`Couldn't confirm the Experience API (${live}); re-run this phase before Optimization`);
+}
 
 /* ------------------------------------------- Personalization content types */
 const defs = JSON.parse(fs.readFileSync(path.join(HARNESS, "bin/lib/personalization-types.json"), "utf8"));

@@ -71,6 +71,25 @@ const cur = fs.existsSync(gi) ? fs.readFileSync(gi, "utf8") : "";
 const add = lines.filter((l) => !cur.includes(l));
 if (add.length) fs.appendFileSync(gi, `\n# Demo MK I\n${add.join("\n")}\n`);
 
+/* ESLint: never lint Playwright's output (its minified trace viewer is hundreds of errors; LifeLabs finding 6). */
+const LINT_IGNORES = ["qa/playwright-report/**", "qa/test-results/**"];
+const eslintFile = ["eslint.config.mjs", "eslint.config.js"].map((f) => path.join(target, f)).find((f) => fs.existsSync(f));
+if (eslintFile) {
+  let src = fs.readFileSync(eslintFile, "utf8");
+  const missing = LINT_IGNORES.filter((g) => !src.includes(g));
+  if (missing.length) {
+    const quoted = missing.map((g) => JSON.stringify(g)).join(", ");
+    const gi = src.match(/globalIgnores\(\[([\s\S]*?)\]\)/);
+    if (gi) src = src.replace(gi[0], `globalIgnores([${gi[1].replace(/[\s,]*$/, "")}, ${quoted}])`);
+    else if (/\n\]\);?\s*$/.test(src)) src = src.replace(/\n\]\);?\s*$/, `\n  { ignores: [${quoted}] },\n]);\n`);
+    else src = null;
+    if (src) {
+      fs.writeFileSync(eslintFile, src);
+      ok(`${path.basename(eslintFile)} ignores Playwright output`);
+    } else warn(`Add ${LINT_IGNORES.join(" and ")} to the ESLint ignores by hand`);
+  }
+} else warn("No eslint.config.mjs found: add the Playwright output folders to the lint ignores by hand");
+
 /* Playwright */
 if (!pkg.devDependencies?.["@playwright/test"]) {
   const r = spawnSync("pnpm", ["add", "-D", "@playwright/test"], { cwd: target, stdio: "inherit" });

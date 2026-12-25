@@ -121,7 +121,7 @@ refers to a particular workspace.
 | `harness.json` | Framework pin, inputs, what a workspace must grant |
 | `skills/` | `new-demo` (entry point) and one skill per phase |
 | `agents/` | `researcher` (brand research) and `qa` (runs and judges the gate) |
-| `rules/` | Detail the skills link to: ACES, research, brand, content, Optimization (safety stops are in `HARNESS.md`) |
+| `rules/` | Detail the skills link to: ACES, research, brand, content, Optimization (safety stops are in `HARNESS.md`). `rules/known-issues.md` lists problems earlier builds solved and the fix that worked: agents check it before debugging |
 | `questions/intake.md` | What to ask for each missing input |
 | `templates/` | Files copied **into** the demo. After that the demo owns them |
 | `bin/` | `demo-mk1` (the CLI) and plain Node scripts: `preflight`, `environment`, `scaffold`, `apply-templates`, `gate`, `deploy` |
