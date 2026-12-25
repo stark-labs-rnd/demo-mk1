@@ -28,9 +28,11 @@ description: Demo MK I phase 5. Scaffold the ACES Brand Site (pinned create-aces
    - If there's no login (`scenario.json` → `"login": false`), delete `src/app/[lang]/login/` and
      `src/libs/features/lib/demo/login-cards.tsx`, and remove `/login` from `qa/pages.json`.
    - Make sure `tsconfig.json` has `"resolveJsonModule": true` (Next's default).
-   - **Preview panel on the live site** (until ACES supports it): `git apply $HARNESS/rules/reference/live-preview-panel.patch`
+   - **Preview panel on the live site** (a harness decision: ACES mounts it only in Draft Mode by design, and demos
+     need it on the deployed site): `git apply $HARNESS/rules/reference/live-preview-panel.patch`
      from `$DEMO`, then commit. If it doesn't apply cleanly (another ACES version), port it by hand; the why and the
-     pieces are in `rules/optimization.md` → Preview panel. Log it in `FINDINGS.md` (Framework).
+     pieces are in `rules/optimization.md` → Preview panel. It is not a finding: log it in `FINDINGS.md` only if
+     the patch fails or breaks something.
 3. Read `$DEMO/AGENTS.md` (ACES's own guide for this version). It overrides general Next.js knowledge.
 4. Verify:
    ```bash
