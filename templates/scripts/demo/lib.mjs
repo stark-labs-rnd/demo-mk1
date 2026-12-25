@@ -180,7 +180,7 @@ const reservedMessage = (id, gql) => {
   const ideas = RESERVED_SUGGEST[id.toLowerCase()] ?? [`${id}Item`];
   return `Content type id "${id}" clashes with Contentful's GraphQL type ${gql} and breaks every query on the site. ` +
     `Use a specific id instead (${ideas.map((x) => `"${x}"`).join(", ")}) and keep "${gql}" as the display name and route ` +
-    `(e.g. aces page add "Service Centre" --path locations, shown as "📄 Location"). See rules/known-issues.md.`;
+    `(e.g. aces page add "Service Centre" --path locations, shown as "📄 Location"). See the harness's rules/known-issues.md.`;
 };
 export const checkTypeId = (id) => {
   const gql = reservedTypeId(id);
