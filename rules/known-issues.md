@@ -34,10 +34,12 @@ recognise if it comes back (a new ACES or API version, an older demo).
 ### Live Preview sync fails 400 "content_type and entity_type are mutually exclusive"
 - **Symptom:** a second `bin/deploy.mjs` run (or `aces previews`) fails updating "Production (Vercel)":
   `PUT /preview_environments/<id>` → 400.
-- **Cause:** the configurations read back from the API carry both `contentType` and `entityType`; the API rejects
-  both on the way back in.
-- **Fix:** update the environment in place and send each configuration with only one of the two. Never create a
-  second "Production (Vercel)". **(Fixed in the harness:** `bin/deploy.mjs`.)
+- **Cause:** the configurations read back from the API carry both `contentType` and `entityType`/`entityId`; the
+  API rejects both on the way back in. And a `PUT` doesn't replace the configuration list: one that sends
+  `contentType` only is accepted but **appends** a second copy of every type (seen on LifeLabs: 25 became 50).
+- **Fix:** never `PUT` a preview environment. Compare it with what it should be (type, URL, enabled); if it already
+  matches, leave it; otherwise delete it and create one new environment with `contentType`-only configurations.
+  Never leave two "Production (Vercel)". **(Fixed in the harness:** `bin/deploy.mjs`.)
 - **From:** LifeLabs (finding 12).
 
 ## Content model and GraphQL

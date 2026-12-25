@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+From the LifeLabs findings review with Mike:
+
+- **Known issues first** (`rules/known-issues.md`, new): problems earlier builds solved, with the cause and the fix
+  that worked. `HARNESS.md` (When something fails), `new-demo`, `demo-qa` and `demo-environment` say to search it
+  before debugging; new ones go in `FINDINGS.md` as "Known issue:" entries so they can be added.
+- **Experience API probe** (7): `bin/environment.mjs` sends one real page event after connecting. If the API still
+  answers 404 `ERR_CONFIG_NOT_FOUND`, it re-saves the same connection once (no move) and probes again; the result is
+  in `--json` as `experienceApi` / `resavedConnection`. `--skip-probe` skips it.
+- **Live preview panel is a harness decision** (1): ACES mounts the panel for Draft Mode only, by design. The patch
+  stays in the scaffold, its code markers read `Demo MK I: live preview panel`, and it is no longer logged as a
+  Framework finding.
+- **Entry views send `roles: []`** (3): the CMA now rejects `null` (422). Views read back with `null` are fixed too.
+- **Reserved content type ids** (5): the content-types skill and `rules/aces.md` list them and say to remap to a
+  specific id, keeping the brand's display name and route (`serviceCentre` shown as "📄 Location" at `/locations`).
+  `checkTypeId` suggests next-best ids, and `syncEntryViews` refuses a space holding one, which catches types made by
+  `aces page add`.
+- **Lint ignores Playwright output** (6): `apply-templates.mjs` adds `qa/playwright-report/**` and
+  `qa/test-results/**` to the demo's ESLint `globalIgnores`.
+- **`gate.mjs --only` keeps the report** (11): it merges the re-run checks into `qa/report.md`, keeping the other
+  rows, their failure details and the qa agent's Brand review.
+- **Production Live Preview is never duplicated** (12): `deploy.mjs` leaves "Production (Vercel)" alone when it
+  matches, and otherwise replaces it with exactly one new environment (`contentType`-only configurations). A PUT
+  appended a copy of every type instead of replacing the list, so the harness no longer PUTs it.
+
 From the LifeLabs build's timing review (seeding was the heaviest phase: 9 full seed runs, about 28 minutes):
 
 - **Seed writes are planned, checked, then applied** (`templates/scripts/demo/lib.mjs` → Seed plan).
