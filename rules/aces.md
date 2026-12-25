@@ -40,6 +40,9 @@ It decides wherever ACES leaves a choice.
 - Use `pnpm exec aces page add "<Name>" [--listing] [--path <segment>] [--body <pageBody|richText>]` for routed
   types (Recipes, Size Guides, Locations). Add the fields in `setup-models.mjs`, then build the detail page
   from the generated route.
+- Never give a type an id Contentful's GraphQL API reserves (`location`, `asset`, `entry`, `query`, …): it breaks every
+  query on the site. Remap to a specific id and keep the brand's display name and route (`serviceCentre` shown as
+  "📄 Location" at `/locations`). List and how: `skills/demo-content-types/SKILL.md` → Type ids.
 - Use a 🌐 shared entry type (not routed) for things reused across pages: FAQs, features, amenities. Create it in
   `setup-models.mjs` with `upsertType`, and link to it from components.
 - **External system data** (inventory, products, stores from Hive, SFCC and the like) is never copied into Contentful:
