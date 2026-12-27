@@ -43,6 +43,13 @@ A demo starts with `demo-mk1 new` (`bin/demo-mk1.mjs`): from a terminal, or run 
 the Plan phase and wait for approval. Unattended runs (a scheduled or remote agent, or `HARNESS_UNATTENDED=1`)
 keep going, but still respect every stop below.
 
+## When something fails
+
+Before you investigate an error or a failing check, search `rules/known-issues.md` for its message or symptom. Those
+are problems earlier builds already solved, with the fix that worked: apply it first. Only debug from scratch when
+nothing matches or the known fix doesn't work. When you solve something new, log it in `FINDINGS.md` as a Harness
+finding headed "Known issue:" (symptom, cause, fix), so it joins the list after the build.
+
 ## Stops (always ask, attended or not)
 
 - Creating a Contentful space. Attended: ask once (name, organization, the Personalization install and its

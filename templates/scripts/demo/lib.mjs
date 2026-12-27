@@ -164,10 +164,32 @@ const GRAPHQL_RESERVED = new Set([
   "Quality", "HexColor", "DateTime", "Json", "JSON", "ImageTransformOptions", "ImageFormat", "ImageResizeFocus",
   "ImageResizeStrategy", "ResourceLink", "ResourceSys", "TaxonomyConcept", "TaxonomyConceptScheme", "Concept", "ConceptScheme",
 ]);
-export const checkTypeId = (id) => {
+/** Next-best ids for the reserved names briefs ask for most. Keep the brand's word as the display name and route. */
+const RESERVED_SUGGEST = {
+  location: ["serviceCentre", "storeLocation", "clinic", "branch"],
+  entry: ["entryForm", "submission"],
+  asset: ["mediaItem", "download"],
+  query: ["searchQuery", "inquiry"],
+  concept: ["topic", "theme"],
+};
+export const reservedTypeId = (id) => {
   const gql = id.charAt(0).toUpperCase() + id.slice(1);
-  if (GRAPHQL_RESERVED.has(gql) || /(Collection|LinkingCollections|Filter|Order)$/.test(gql))
-    throw new Error(`Content type id "${id}" clashes with Contentful's GraphQL type ${gql}: pick another id (e.g. "${id}Item" or a more specific name like "serviceCentre")`);
+  return GRAPHQL_RESERVED.has(gql) || /(Collection|LinkingCollections|Filter|Order)$/.test(gql) ? gql : null;
+};
+const reservedMessage = (id, gql) => {
+  const ideas = RESERVED_SUGGEST[id.toLowerCase()] ?? [`${id}Item`];
+  return `Content type id "${id}" clashes with Contentful's GraphQL type ${gql} and breaks every query on the site. ` +
+    `Use a specific id instead (${ideas.map((x) => `"${x}"`).join(", ")}) and keep "${gql}" as the display name and route ` +
+    `(e.g. aces page add "Service Centre" --path locations, shown as "📄 Location"). See the harness's rules/known-issues.md.`;
+};
+export const checkTypeId = (id) => {
+  const gql = reservedTypeId(id);
+  if (gql) throw new Error(reservedMessage(id, gql));
+};
+/** Types made outside upsertType (aces page add "Location") are caught here, before the site is built on them. */
+export const checkSpaceTypeIds = (types) => {
+  const bad = types.map((t) => [t.sys.id, reservedTypeId(t.sys.id)]).filter(([, g]) => g);
+  if (bad.length) throw new Error(bad.map(([id, g]) => reservedMessage(id, g)).join("\n"));
 };
 
 /** Help text lives on the editor interface: set it on each field's control. */
@@ -762,8 +784,11 @@ const VIEW_DEFAULTS = {
   searchFilters: [],
   displayedFieldIds: ["contentType", "updatedAt", "author"],
   order: { fieldId: "updatedAt", direction: "descending" },
-  roles: null,
+  roles: [], // The CMA rejects null here (422 "roles … expected type: Array"; LifeLabs finding 3).
 };
+/** Views written before that change (or by Contentful itself) can still hold roles: null: send them as []. */
+const fixRoles = (folders) =>
+  folders.map((f) => ({ ...f, views: (f.views ?? []).map((v) => (v.roles == null ? { ...v, roles: [] } : v)) }));
 const PAGE_COLUMNS = ["specialtyPage", "slug"];
 /** Columns for a one-type view: page types get their slug (and Specialty Page) columns. */
 const typeColumns = (ct) => {
@@ -798,8 +823,9 @@ const BUILTIN_FOLDERS = () => [
  */
 export const syncEntryViews = async ({ dryRun = false } = {}) => {
   const types = (await cma("GET", "/content_types?limit=1000", { headers: { "X-Contentful-Skip-Transformation": "true" } })).items;
+  checkSpaceTypeIds(types);
   const current = await cma("GET", "/ui_config");
-  const folders = current?.entryListViews ? structuredClone(current.entryListViews) : BUILTIN_FOLDERS();
+  const folders = current?.entryListViews ? fixRoles(structuredClone(current.entryListViews)) : BUILTIN_FOLDERS();
   const byId = new Map(types.map((t) => [t.sys.id, t]));
   const plain = (v) => v.contentTypeId && !v.searchText && !(v.searchFilters ?? []).length;
   const summary = {};
@@ -822,7 +848,8 @@ export const syncEntryViews = async ({ dryRun = false } = {}) => {
   const changed = JSON.stringify(folders) !== JSON.stringify(current?.entryListViews ?? null);
   if (changed && !dryRun) {
     const { sys, ...rest } = current ?? { assetListViews: [] };
-    await cma("PUT", "/ui_config", { body: { ...rest, entryListViews: folders }, headers: current ? v(current) : {} });
+    const body = { ...rest, entryListViews: folders, ...(rest.assetListViews ? { assetListViews: fixRoles(rest.assetListViews) } : {}) };
+    await cma("PUT", "/ui_config", { body, headers: current ? v(current) : {} });
   }
   return { changed, folders: summary, entryListViews: folders };
 };

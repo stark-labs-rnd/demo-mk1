@@ -19,7 +19,7 @@ index f9eae84..f83da43 100644
  
    // Called as a function so an Experience API failure renders the baseline
    // (see LiveRoot in root.tsx) instead of failing the page.
-+  // FINDINGS: 15. A preview panel override (live site) wins over the visitor's own selection.
++  // Demo MK I: live preview panel. A preview panel override (live site) wins over the visitor's own selection.
 +  const override = overriddenVariant(data, parseOverrides((await cookies()).get(OVERRIDES_COOKIE)?.value));
 +  if (override) {
 +    if (override.baseline) return <>{children}</>;
@@ -59,7 +59,7 @@ index 0000000..c2eeeda
 +    ?.slice(OVERRIDES_COOKIE.length + 1) ?? "";
 +
 +/**
-+ * Live site only (FINDINGS: 15): watches the preview panel's overrides in
++ * Live site only (Demo MK I: live preview panel): watches the preview panel's overrides in
 + * localStorage and mirrors them into a cookie, then refreshes so the server
 + * renders the chosen variants. Clearing the panel (Reset) clears the cookie.
 + */
@@ -103,7 +103,7 @@ index a212d5a..a4eb006 100644
  
  const useResolve = (): Resolve => {
    const { resolveEntryData } = useEntryResolver();
-+  const overrides = usePreviewOverrides(); // FINDINGS: 15
++  const overrides = usePreviewOverrides(); // Demo MK I: live preview panel
    return (item) => {
      const baseline = toBaselineEntry(item);
      if (!baseline) return item;
@@ -122,7 +122,7 @@ index 0000000..b940c66
 +import { experiencesOf } from "./entry";
 +
 +/**
-+ * Preview panel overrides on the live site (FINDINGS: 15). The panel keeps its
++ * Preview panel overrides on the live site (Demo MK I: live preview panel). The panel keeps its
 + * choices in the browser (`__ctfl_opt_preview_overrides__`: experience id ->
 + * variant index, 0 = baseline), but live variants are resolved on the server.
 + * LivePanelBridge copies them into this cookie and refreshes, and the server
@@ -206,7 +206,7 @@ index 856b82c..925576b 100644
 +
 +/**
 + * The same panel on the live site (not only Draft Mode), so presenters can
-+ * switch audiences and variants on the deployed site too (FINDINGS: 15).
++ * switch audiences and variants on the deployed site too (Demo MK I: live preview panel).
 + * Rendered inside the live request root, which owns the browser SDK.
 + */
 +export const LivePreviewPanel = () =>
@@ -247,7 +247,7 @@ index 715ce36..5a1216d 100644
          <RequestNextAppAutoPageTracker />
        </Suspense>
 -      {children}
-+      {/* FINDINGS: 15. The Personalization preview panel on the live site too; its
++      {/* Demo MK I: live preview panel. The Personalization preview panel on the live site too; its
 +          overrides reach the server through LivePanelBridge's cookie. */}
 +      {previewPanelEnabled && (
 +        <>

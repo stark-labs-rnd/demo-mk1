@@ -20,9 +20,20 @@ component in `src/libs/features/lib/<type-plural>/<type>-view/render.tsx`, used 
 whose data its query already has (featured packages on a property), use the entry point with `render="ui"`
 (`<CfPackageCards render="ui" {...data} />`) instead of fetching them again.
 
-**Type ids:** Contentful's GraphQL API names each type after its id, so an id that matches one of its own types
-(`location`, `asset`, `entry`, `query`, or ending in `Collection` / `Filter` / `Order`) breaks every query on the
-site. `upsertType` refuses them; pick a specific id instead (`serviceCentre`, not `location`).
+**Type ids:** Contentful's GraphQL API names each type after its id (first letter upper-cased), so an id that
+matches one of its own types breaks every query on the site ("Unknown type Location"). Never use these ids:
+`location`, `asset`, `entry`, `query`, `sys`, `json`, `dateTime`, `dimension`, `quality`, `hexColor`, `concept`,
+`conceptScheme`, `taxonomyConcept`, `resourceLink`, `contentfulTag`, `contentfulMetadata`, the `image…` option
+types, or anything ending in `Collection`, `LinkingCollections`, `Filter` or `Order`. The full list is
+`GRAPHQL_RESERVED` in `scripts/demo/lib.mjs`; `upsertType` refuses them.
+
+When the brief or plan names one (a "Location" page, an "Entry" form), **remap it yourself, don't stop to ask**:
+- Pick the next most specific id for what it is: `serviceCentre`, `storeLocation`, `clinic`, `branch`
+  (Location); `entryForm` (Entry). For a routed page, run `aces page add` with that name (its id is the camel-cased
+  name) and keep the brand's word in the URL: `aces page add "Service Centre" --listing --path locations`.
+- Keep the editor-facing name the brand uses: set the type's display name back to it in `setup-models.mjs`
+  (`📄 Location`), so editors never see the internal id.
+- Note the remap in `PLAN.md` → Custom content types (id, display name, route).
 
 **Shared** (FAQs, features, amenities): use `upsertType` in `setup-models.mjs` with the 🌐 prefix in the name (the
 prefix also files it in the Global sidebar folder: `rules/content.md` → Entry views),

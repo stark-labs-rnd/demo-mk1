@@ -38,6 +38,8 @@ description: Demo MK I phase 3. Make the Contentful side ready with the manageme
    - The environment connected to the **Development** data bucket (`--data-bucket <slug>` or `HARNESS_DATA_BUCKET`
      for another). If the space is already connected to a different bucket, it keeps it and warns; `--rebucket`
      moves it, but only with the user's OK, because it moves where that space's analytics go.
+   - An Experience API probe: one real page event must get a profile back (`"experienceApi": "live"`). If it
+     still 404s, the script re-saves the same connection once (`"resavedConnection": true`) and probes again.
    - `nt_mergetag`, `nt_audience` and `nt_experience` content types, created from the harness's definitions if
      the app didn't create them.
    - `.harness.json` gets `slug`, `project`, `space`, `organization`, `environment`, `apiKeyId`, `dataBucket`.
@@ -50,6 +52,10 @@ and creates nothing (`"created": []` with `--json`).
 
 ## If it fails
 
+Search `$HARNESS/rules/known-issues.md` for the error first.
+
+- **Experience API still 404 after the re-save** (`"experienceApi": "not-found"`): carry on with the phases
+  that don't need Optimization, and re-run this phase before Optimization; it usually goes live within minutes.
 - **Never overwrite a space.** Exit 2 because a space has content, a space with the demo name already exists, or the
   folder belongs to another demo: don't work around it. Attended, ask for another project name (for example
   `<project>-2`) or another folder. Unattended, write it under **Blocked**.

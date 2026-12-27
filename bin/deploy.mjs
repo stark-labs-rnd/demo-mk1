@@ -262,11 +262,27 @@ if (doVercel) {
       const base = list.items.find((e) => e.name === "ACES Live Preview");
       if (!base) throw new Error('no "ACES Live Preview" environment (run aces previews)');
       const name = "Production (Vercel)";
-      const configurations = base.configurations.map((c) => ({ ...c, url: c.url.replace(/^https?:\/\/[^/]+/, prodUrl) }));
+      // Configurations read back carry contentType AND entityType/entityId, and the API refuses both on the way in
+      // (400 "content_type and entity_type are mutually exclusive", LifeLabs finding 12): send contentType only.
+      // A PUT doesn't replace the list either (it appended a second copy of every type in testing), so the
+      // environment is never PUT: left alone when it already matches, otherwise replaced by exactly one new one.
+      const configurations = base.configurations.map(({ entityType, entityId, ...c }) => (void entityType, {
+        ...c,
+        contentType: c.contentType ?? entityId,
+        url: c.url.replace(/^https?:\/\/[^/]+/, prodUrl),
+      }));
       const body = { name, description: `${prodUrl} (synced by Demo MK I on deploy)`, configurations };
-      const existing = list.items.find((e) => e.name === name);
-      if (existing) await cma(token, "PUT", `/spaces/${space}/preview_environments/${existing.sys.id}`, body, { "X-Contentful-Version": String(existing.sys.version) });
-      else await cma(token, "POST", `/spaces/${space}/preview_environments`, body);
+      const shape = (cfgs) =>
+        JSON.stringify(cfgs.map((c) => [c.contentType ?? c.entityId, c.url, c.enabled !== false, Boolean(c.example)]).sort());
+      const same = list.items.filter((e) => e.name === name);
+      const current = same.find((e) => e.configurations.length === configurations.length && shape(e.configurations) === shape(configurations));
+      for (const x of same.filter((e) => e !== current))
+        await cma(token, "DELETE", `/spaces/${space}/preview_environments/${x.sys.id}`, undefined, { "X-Contentful-Version": String(x.sys.version) });
+      if (current) OK(`Live Preview "${name}" already up to date`);
+      else {
+        if (same.length) WARN(`Replacing the "${name}" Live Preview environment (its URLs or content types changed)`);
+        await cma(token, "POST", `/spaces/${space}/preview_environments`, body);
+      }
       OK(`Live Preview "${name}" → ${prodUrl} (${configurations.length} content types)`);
     } catch (e) {
       WARN(`production Live Preview not synced: ${e.message}`);

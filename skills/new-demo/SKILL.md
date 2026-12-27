@@ -60,6 +60,8 @@ If you were started *by* the CLI, this is already done: the prompt names the bra
 
 - Use **TaskCreate / TodoWrite** for the phases so progress is visible.
 - Run independent work in parallel: researchers (one per area), and the seed scripts for unrelated pages.
+- When a step fails, search `$HARNESS/rules/known-issues.md` for the error or symptom first and apply the proven fix
+  before trying anything new (`HARNESS.md` → When something fails).
 - When a phase fails its exit check twice for the same reason, stop and report (attended), or write it under
   **Blocked** in `DEMO.md` and move on to the phases that don't depend on it (unattended).
 - Keep the user's context light. Long output (crawls, builds) goes to files, and you report the conclusion.

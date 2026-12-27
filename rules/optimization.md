@@ -131,18 +131,21 @@ but groups experiences by the linked audience entry's `sys.id`; any other id put
 
 The Contentful Personalization preview panel (the audience and variant switcher, `<ctfl-opt-preview-panel>`) is part of
 every demo, **in Draft Mode and on the live site** (Mike's rule: presenters switch audiences on the deployed site with
-it). ACES 1.5 loads it only in Draft Mode, which is what Contentful Live Preview opens.
+it). ACES mounts it only in Draft Mode, which is what Contentful Live Preview opens. That is by design: ACES is a
+production framework, and a production site has no business showing an audience switcher to visitors. Putting it on the
+live site is a **harness decision for demos**, so the harness owns the change, not ACES.
 
 - Keep `aces.config.ts` → `features.optimization.previewPanel: true`.
 - It must work in **both** Live Preview environments: "ACES Live Preview" (local dev) and "Production (Vercel)" once the
   demo is deployed. `qa/preview.spec.ts` asserts it attaches; run it against production too
   (`DEMO_BASE_URL=<production url> pnpm exec playwright test -c qa/playwright.config.ts qa/preview.spec.ts`).
 - **On the live site too.** Mounting the panel isn't enough: live variants resolve on the server, and the panel's
-  overrides live only in the browser (`__ctfl_opt_preview_overrides__`), so toggling an audience changes nothing. Until
-  ACES supports it, apply the workaround in the scaffold phase:
+  overrides live only in the browser (`__ctfl_opt_preview_overrides__`), so toggling an audience changes nothing. Apply
+  the harness patch in the scaffold phase:
   `git apply $HARNESS/rules/reference/live-preview-panel.patch` (made against ACES 1.5.0's `src/libs/features/lib/optimization`;
   if it doesn't apply, port it by hand). It mounts `LivePreviewPanel` + a bridge in the live root (`root.tsx`,
   `live-panel-bridge.tsx`, `preview-overrides.ts`) that mirrors the overrides into the `aces-opt-preview-overrides`
   cookie and refreshes; `OptimizedBlock` (server) and `useOptimizedNested` render the overridden variant; Reset visitor
-  clears the cookie. Log it in `FINDINGS.md` as Framework, marked `FINDINGS: <n>` in code. `qa/preview.spec.ts` checks the panel attaches on the live site and that an
-  override changes the server HTML.
+  clears the cookie. Its code is marked `Demo MK I: live preview panel`. It is **not** a finding: don't log it in
+  `FINDINGS.md` (only log something if the patch fails to apply or breaks). `qa/preview.spec.ts` checks the panel
+  attaches on the live site and that an override changes the server HTML.

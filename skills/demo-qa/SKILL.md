@@ -13,7 +13,7 @@ description: Demo MK I phase 11. Run the QA gate on the demo (typecheck, lint, a
    ```bash
    node $HARNESS/bin/gate.mjs --target $DEMO
    ```
-2. If it fails, fix the cause in the demo (never in the framework; framework causes go in `FINDINGS.md`) and run
+2. If it fails, check `$HARNESS/rules/known-issues.md` for the error first, then fix the cause in the demo (never in the framework; framework causes go in `FINDINGS.md`) and run
    it again. Use `--only <check>` while iterating, then run the whole gate once at the end.
 3. When it passes, run the `qa` agent (`$HARNESS/agents/qa.md`) on `$DEMO`. It reviews the screenshots in
    `qa/test-results/` against `research/screens/` and `brand.json`, and writes the **Brand review** section of
