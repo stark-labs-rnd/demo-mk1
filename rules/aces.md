@@ -66,6 +66,17 @@ pnpm exec aces sync                  # registries + page body rules
 pnpm exec aces sync --contentful     # push page body rules + Live Preview URLs
 ```
 
+## New in ACES 1.6
+
+- **Query on links.** Internal and External Links have an optional **Query** field (no leading `?`; `a=1&b=2`).
+  `resolveLink()` appends it, so a CTA can open an app route with parameters (`/book?test=psa-test`) without a custom
+  component or a hard-coded URL. Use it for demo deep links and UTM-style parameters in personalization beats.
+- **Header and Banner follow the page's locale** (`lang` is passed to their fetch). No per-demo workaround needed.
+- **Optimization keeps a visitor the site just created:** a 404 for the visitor is rechecked once after 1 s, so a
+  profile made by a login, booking or location step doesn't lose its variant.
+- **`aces doctor` proves the Experience API** with one real page event: 2xx ok, 404 `ERR_CONFIG_NOT_FOUND` means the
+  connection isn't live yet (the environment phase re-saves it).
+
 ## Optimization degrades to the baseline
 
 Since ACES 1.5, when the Experience API can't serve the environment (not connected to a data bucket, a connection

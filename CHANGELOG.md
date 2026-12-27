@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.3.0 (2026-12-27)
+
+- **ACES 1.6.0.** Framework pin `create-aces-app@1.6.0` (template `brand-site`, skin `none`, as before). New in 1.6.0:
+  an optional **Query** field on Internal and External Links (a CTA can deep-link with parameters, e.g.
+  `/book?test=psa-test`), Header and Banner render in the page's locale, Optimization rechecks a 404 visitor once
+  before dropping it, and `aces doctor` proves the Experience API with one real page event. Both harness patches
+  (`real-geolocation.patch` on `src/proxy.ts`, `live-preview-panel.patch`) still apply: the files they touch didn't
+  change. `rules/aces.md` and `rules/optimization.md` say so.
+
 From the LifeLabs findings review with Mike:
 
 - **Known issues first** (`rules/known-issues.md`, new): problems earlier builds solved, with the cause and the fix

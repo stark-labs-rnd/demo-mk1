@@ -46,7 +46,7 @@ Pick **real** scenarios from the research: a current campaign, a high-value cate
 - **Set-up:** `aces.config.ts` → `features.optimization.location: "profile"`, so the Experience API never geolocates
   the server. "profile" mode means **the site must supply the location**, from two sources:
   - **The visitor's real location, automatically.** Apply `$HARNESS/rules/reference/real-geolocation.patch` (ACES
-    1.5.0 `src/proxy.ts`; the template `demo/geo.ts` is already in place). Before the first render, each new visitor
+    1.6.0 `src/proxy.ts`, unchanged since 1.5.0; the template `demo/geo.ts` is already in place). Before the first render, each new visitor
     is located once: from the host's IP headers on Vercel (`x-vercel-ip-*`, US states mapped to names such as
     "New Jersey"), or locally by letting the Experience API geolocate the dev machine's IP. The `aces-geo` cookie
     (= the visitor id) marks it done. So a presenter inside the audience sees the variant straight away, with no
@@ -142,7 +142,7 @@ live site is a **harness decision for demos**, so the harness owns the change, n
 - **On the live site too.** Mounting the panel isn't enough: live variants resolve on the server, and the panel's
   overrides live only in the browser (`__ctfl_opt_preview_overrides__`), so toggling an audience changes nothing. Apply
   the harness patch in the scaffold phase:
-  `git apply $HARNESS/rules/reference/live-preview-panel.patch` (made against ACES 1.5.0's `src/libs/features/lib/optimization`;
+  `git apply $HARNESS/rules/reference/live-preview-panel.patch` (made against ACES 1.5.0's `src/libs/features/lib/optimization`, which 1.6.0 left as is;
   if it doesn't apply, port it by hand). It mounts `LivePreviewPanel` + a bridge in the live root (`root.tsx`,
   `live-panel-bridge.tsx`, `preview-overrides.ts`) that mirrors the overrides into the `aces-opt-preview-overrides`
   cookie and refreshes; `OptimizedBlock` (server) and `useOptimizedNested` render the overridden variant; Reset visitor
