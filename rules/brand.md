@@ -2,6 +2,7 @@
 
 Goal: someone from the brand's team glances at the homepage and recognizes their site. Match the **feel**:
 color, type, density, button shapes, imagery and header layout. Don't clone pixel for pixel.
+The comp approved with the plan (`comp/`) sets the layout and hierarchy of Home and the key page.
 
 ## Order of moves (ACES Restyling)
 
@@ -29,6 +30,8 @@ color, type, density, button shapes, imagery and header layout. Don't clone pixe
 - [ ] Imagery: the same crop style (full-bleed, rounded or masked) and overlay treatment.
 - [ ] Metadata: site title, description, Open Graph image (`aces.config.ts` → site).
 - [ ] Mobile: the header collapses and the hero stacks cleanly at 390px.
+- [ ] Matches the approved comp (layout and hierarchy): Home and the key page have the sections of `comp/<page>-1440.png`
+      / `-390.png`, in that order and with the same emphasis. The comp is part of the approved plan; a change to it goes in `PLAN.md`.
 
 ## Never
 

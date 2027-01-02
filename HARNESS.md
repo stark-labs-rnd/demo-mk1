@@ -29,7 +29,7 @@ A demo starts with `demo-mk1 new` (`bin/demo-mk1.mjs`): from a terminal, or run 
 | 1 | Intake | `demo-intake` | `brief.md` complete, `bin/preflight.mjs` passes |
 | 2 | Research | `demo-research` | `research/brand.json`, `research/RESEARCH.md`, `research/content/*`, assets logged |
 | 3 | Environment | `demo-environment` | space (new, with approval, or given), API key, Personalization app, Development data bucket; `bin/environment.mjs` exits 0 |
-| 4 | Plan | `demo-plan` | `PLAN.md` written; **stop for approval if a human is present** |
+| 4 | Plan | `demo-plan` | `PLAN.md` written with its `## Comp`; `bin/comp.mjs --check` passes (Home + the key page rendered at 1440 and 390, PNGs newer than their HTML); **stop for approval of the plan and comp if a human is present** |
 | 5 | Scaffold | `demo-scaffold` | ACES app builds, `aces doctor` clean, templates applied |
 | 6 | Theme | `demo-theme` | tokens, fonts, logo, header/footer match `brand.json` |
 | 7 | Components | `demo-components` | every component in `PLAN.md` renders with Live Preview |
@@ -40,8 +40,8 @@ A demo starts with `demo-mk1 new` (`bin/demo-mk1.mjs`): from a terminal, or run 
 | 12 | Handoff | `demo-handoff` | `DEMO.md`, reset works; if asked, `bin/deploy.mjs` pushed to GitHub / deployed to Vercel with two Live Previews |
 
 **Human present or not:** the run is *attended* if a person is answering in this session. In that case, stop after
-the Plan phase and wait for approval. Unattended runs (a scheduled or remote agent, or `HARNESS_UNATTENDED=1`)
-keep going, but still respect every stop below.
+the Plan phase and wait for approval of the plan and its comp (one decision: approve or keep planning). Unattended
+runs (a scheduled or remote agent, or `HARNESS_UNATTENDED=1`) keep going, but still respect every stop below.
 
 ## When something fails
 

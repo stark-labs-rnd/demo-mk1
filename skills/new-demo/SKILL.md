@@ -38,7 +38,7 @@ If you were started *by* the CLI, this is already done: the prompt names the bra
 | 1 | intake | `demo-intake` |
 | 2 | research | `demo-research` |
 | 3 | environment | `demo-environment` (creating a space needs approval) |
-| 4 | plan | `demo-plan` (stop for approval if a human is present) |
+| 4 | plan | `demo-plan` (plan + comp; stop for approval if a human is present) |
 | 5 | scaffold | `demo-scaffold` |
 | 6 | theme | `demo-theme` |
 | 7 | components | `demo-components` |

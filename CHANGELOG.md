@@ -1,6 +1,32 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2027-01-02)
+
+**Comp with the plan.** The plan is the spec of what gets built, and it now comes with a high-level comp of Home and
+the most important other page. They are approved together: attended runs ask "approve or keep planning" with the
+comp images beside the plan; unattended runs note "Plan and comp auto-approved (unattended run)" and keep the comp
+for review.
+
+- **`demo-plan` step 7, Comp:** pick Home plus the key page (usually the main scenario's destination), draw each from
+  `templates/comp/page.html` as `$DEMO/comp/<page>.html` with the sections in PLAN.md's order, real copy from
+  `research/content/`, images from `research/assets/`, and the logo. Layout, hierarchy, brand and copy only.
+- **`templates/comp/page.html`** (new): plain HTML and CSS, no framework, reading the brand from `comp/brand.css`.
+  One block per section type (header, hero, banner, lockup, card grid, listing, footer), each labelled
+  `data-section`, with `data-surface` bands and a 390px layout.
+- **`bin/comp.mjs`** (new): writes `comp/brand.css` from `research/brand.json` (colour, font, type, radius, button and
+  logo tokens, plus Google Fonts for the substitutes), checks the pages (`home.html` plus one more, no `{{…}}` left,
+  every local image present, a `comp:why`), renders `comp/<page>-1440.png` and `-390.png` (full page) with Playwright's
+  CLI at `harness.json` → `comp.playwright` (1.66.1, through npx; installs Chromium if missing, falls back to headless
+  Chrome, `CHROME=<path>` to choose one), and writes `comp/comp.json`. Exit 0 ok, 1 invalid, 2 render failed.
+  `--check` is the Plan exit check: pages valid and every PNG newer than its HTML. No network except fonts.
+- **Plan exit check** (`HARNESS.md`, `demo-plan`): `PLAN.md` has a `## Comp` (pages, why, image paths) and
+  `bin/comp.mjs --check` passes. `templates/PLAN.md` gets the `## Comp` section.
+- **Brand review** (`agents/qa.md`, `rules/brand.md`): a new row, "matches the approved comp (layout and hierarchy)",
+  compares the built Home and key page with the comp.
+- **`harness.json`:** version 0.3.0, `comp` (the Playwright pin and widths), `outputs.plan` includes `comp/`, and the
+  Google Fonts hosts in `requires.network`.
+- **Tests:** `pnpm test` (`node --test test/`, no dependencies) covers `comp.mjs` validation and `brand.css`.
+
 
 From the LifeLabs findings review with Mike:
 

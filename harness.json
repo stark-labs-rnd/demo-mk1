@@ -2,7 +2,7 @@
   "$comment": "Demo MK I manifest. The harness reads this; a workspace reads `requires` to grant what the harness needs. No paths or secrets here.",
   "name": "demo-mk1",
   "title": "Demo MK I",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "builds": "A custom marketing-site demo for one client brand: ACES, branded from research, seeded, with Contentful Optimization.",
   "framework": {
     "name": "aces",
@@ -16,6 +16,14 @@
       "Banner",
       "Lockup"
     ]
+  },
+  "comp": {
+    "playwright": "1.66.1",
+    "widths": [
+      1440,
+      390
+    ],
+    "note": "bin/comp.mjs renders the plan's comp with Playwright's CLI at this version (npx), or headless Chrome as a fallback"
   },
   "inputs": {
     "brandName": {
@@ -167,9 +175,11 @@
       "api.github.com",
       "github.com",
       "api.vercel.com",
-      "the brand domain (research)"
+      "the brand domain (research)",
+      "fonts.googleapis.com",
+      "fonts.gstatic.com"
     ],
-    "playwright": "@playwright/test with chromium (installed into the demo by the scaffold phase)"
+    "playwright": "@playwright/test with chromium (installed into the demo by the scaffold phase); the plan's comp uses playwright@<comp.playwright> through npx"
   },
   "phases": [
     "intake",
@@ -186,5 +196,12 @@
     "handoff"
   ],
   "allowSpaceCreateEnv": "HARNESS_ALLOW_SPACE_CREATE",
-  "allowPublicDeployEnv": "HARNESS_ALLOW_PUBLIC_DEPLOY"
+  "allowPublicDeployEnv": "HARNESS_ALLOW_PUBLIC_DEPLOY",
+  "outputs": {
+    "plan": [
+      "PLAN.md",
+      "demo/scenario.json",
+      "comp/"
+    ]
+  }
 }

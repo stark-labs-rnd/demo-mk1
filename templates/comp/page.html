@@ -1,0 +1,223 @@
+<!doctype html>
+<!--
+  Demo MK I comp page. Copy to $DEMO/comp/<page>.html (home.html, plus the key page), then:
+  - keep the sections PLAN.md's Components column lists for this page, in that order; delete the rest, repeat any;
+  - fill every double-brace placeholder with real copy from research/content/ and images from research/assets/ (paths start ../research/);
+  - don't add colours or fonts here: they come from brand.css (bin/comp.mjs writes it from research/brand.json).
+  A section can take data-surface="inverse|accent|alt" for a differently coloured band.
+  High level only: layout, hierarchy, brand and copy. Not pixel-perfect, no interactions.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="comp:name" content="{{Page name, e.g. Home}}">
+<meta name="comp:why" content="{{Why this page is in the comp, e.g. the baseline for every scenario}}">
+<title>{{Brand}}: {{Page name}} (comp)</title>
+<link rel="stylesheet" href="brand.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--color-page); color: var(--color-text); font: var(--body-weight, 400) var(--body-size, 16px)/var(--body-line, 1.5) var(--font-body); -webkit-font-smoothing: antialiased; }
+  img { display: block; max-width: 100%; }
+  a { color: var(--color-link); }
+  h1, h2, h3 { font-family: var(--font-heading); margin: 0; color: inherit; letter-spacing: -0.01em; }
+  h1 { font-size: var(--h1-size); line-height: var(--h1-line); font-weight: var(--h1-weight); }
+  h2 { font-size: var(--h2-size); line-height: var(--h2-line); font-weight: var(--h2-weight); }
+  h3 { font-size: calc(var(--body-size, 16px) * 1.25); line-height: 1.3; font-weight: var(--h2-weight); }
+  p { margin: 0; }
+  .wrap { width: min(1200px, 100% - 48px); margin-inline: auto; }
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-primary); }
+  .lead { font-size: calc(var(--body-size, 16px) * 1.15); color: var(--color-muted); max-width: 56ch; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 26px; border-radius: var(--radius-control); background: var(--color-primary); color: var(--color-page); font-weight: var(--button-weight); text-transform: var(--button-case); text-decoration: none; letter-spacing: 0.02em; font-size: 15px; border: 2px solid var(--color-primary); }
+  .btn.secondary { background: transparent; color: var(--color-primary); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  section { padding-block: 88px; }
+  [data-surface="alt"] { background: var(--color-alt); }
+  [data-surface="accent"] { background: var(--color-accent); }
+  [data-surface="inverse"] { background: var(--color-inverse); color: var(--color-page); }
+  [data-surface="inverse"] .lead, [data-surface="inverse"] .muted { color: color-mix(in srgb, var(--color-page) 75%, transparent); }
+  [data-surface="inverse"] .eyebrow { color: var(--color-accent); }
+  [data-surface="inverse"] .btn { background: var(--color-page); color: var(--color-inverse); border-color: var(--color-page); }
+  [data-surface="inverse"] .btn.secondary { background: transparent; color: var(--color-page); }
+  .muted { color: var(--color-muted); }
+  .media { border-radius: var(--radius-card); overflow: hidden; background: var(--color-alt); }
+  .media img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* comp tag */
+  .comp-tag { font: 600 11px/1 system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; background: #111; color: #fff; padding: 7px 16px; text-align: center; }
+
+  /* header */
+  [data-section="header"] { padding-block: 0; background: var(--color-page); border-bottom: 1px solid var(--color-border); position: sticky; top: 0; z-index: 5; }
+  [data-section="header"] .wrap { display: flex; align-items: center; gap: 40px; min-height: 76px; }
+  [data-section="header"] .logo img { height: 36px; width: auto; }
+  [data-section="header"] nav { display: flex; gap: 28px; flex: 1; }
+  [data-section="header"] nav a { color: var(--color-text); text-decoration: none; font-weight: 600; font-size: 15px; }
+  [data-section="header"] .btn { padding: 10px 20px; }
+  [data-section="header"] .menu { display: none; width: 28px; height: 18px; border-block: 2px solid var(--color-text); position: relative; margin-left: auto; }
+  [data-section="header"] .menu::after { content: ""; position: absolute; inset: 6px 0 auto; border-top: 2px solid var(--color-text); }
+
+  /* hero: split, image right */
+  [data-section="hero"] { padding-block: 72px; }
+  [data-section="hero"] .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 64px; align-items: center; }
+  [data-section="hero"] .copy { display: grid; gap: 22px; }
+  [data-section="hero"] .media { aspect-ratio: 5 / 4; }
+
+  /* banner: one-line call to action on a coloured band */
+  [data-section="banner"] { padding-block: 56px; }
+  [data-section="banner"] .wrap { display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+  [data-section="banner"] .copy { display: grid; gap: 8px; max-width: 60ch; }
+
+  /* lockup: image beside text */
+  [data-section="lockup"] .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; }
+  [data-section="lockup"] .media { aspect-ratio: 4 / 3; }
+  [data-section="lockup"] .copy { display: grid; gap: 18px; }
+  [data-section="lockup"].reverse .media { order: 2; }
+
+  /* card grid */
+  [data-section="card-grid"] .head { display: grid; gap: 12px; margin-bottom: 40px; max-width: 64ch; }
+  [data-section="card-grid"] .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  [data-section="card-grid"] .card { background: var(--color-page); border: 1px solid var(--color-border); border-radius: var(--radius-card); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+  [data-section="card-grid"] .card .media { border-radius: 0; aspect-ratio: 16 / 10; }
+  [data-section="card-grid"] .card .body { padding: 22px 24px 26px; display: grid; gap: 10px; align-content: start; }
+  [data-section="card-grid"] .card a { font-weight: 700; text-decoration: none; }
+
+  /* listing: filter row + list of items */
+  [data-section="listing"] .head { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+  [data-section="listing"] .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  [data-section="listing"] .chip { padding: 8px 14px; border: 1px solid var(--color-border); border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--color-page); }
+  [data-section="listing"] .chip.on { background: var(--color-primary); color: var(--color-page); border-color: var(--color-primary); }
+  [data-section="listing"] ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-border); }
+  [data-section="listing"] li { display: grid; grid-template-columns: 112px 1fr auto; gap: 24px; align-items: center; padding-block: 22px; border-bottom: 1px solid var(--color-border); }
+  [data-section="listing"] li .media { aspect-ratio: 1; }
+  [data-section="listing"] li .body { display: grid; gap: 4px; }
+  [data-section="listing"] li .meta { font-size: 14px; color: var(--color-muted); }
+
+  /* footer */
+  [data-section="footer"] { padding-block: 64px 32px; }
+  [data-section="footer"] .cols { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 40px; }
+  [data-section="footer"] .logo img { height: 32px; width: auto; }
+  [data-section="footer"] h4 { margin: 0 0 14px; font: 700 13px/1 var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; }
+  [data-section="footer"] ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  [data-section="footer"] a { color: inherit; text-decoration: none; opacity: 0.8; }
+  [data-section="footer"] .legal { margin-top: 48px; padding-top: 24px; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); font-size: 13px; opacity: 0.7; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  /* mobile (390) */
+  @media (max-width: 760px) {
+    section { padding-block: 56px; }
+    .wrap { width: calc(100% - 40px); }
+    h1 { font-size: calc(var(--h1-size) * 0.72); }
+    h2 { font-size: calc(var(--h2-size) * 0.8); }
+    [data-section="header"] .wrap { min-height: 64px; gap: 16px; }
+    [data-section="header"] nav, [data-section="header"] .btn { display: none; }
+    [data-section="header"] .menu { display: block; }
+    [data-section="header"] .logo img { height: 28px; }
+    [data-section="hero"] { padding-block: 32px 56px; }
+    [data-section="hero"] .wrap, [data-section="lockup"] .wrap { grid-template-columns: 1fr; gap: 28px; }
+    [data-section="hero"] .media { order: -1; aspect-ratio: 4 / 3; }
+    [data-section="lockup"].reverse .media { order: 0; }
+    [data-section="banner"] .wrap, [data-section="listing"] .head { flex-direction: column; align-items: start; }
+    [data-section="card-grid"] .grid { grid-template-columns: 1fr; }
+    [data-section="listing"] li { grid-template-columns: 72px 1fr; }
+    [data-section="listing"] li > .btn, [data-section="listing"] li > a:last-child { grid-column: 2; justify-self: start; }
+    [data-section="footer"] .cols { grid-template-columns: 1fr 1fr; }
+    [data-section="footer"] .cols > :first-child { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<div class="comp-tag">Comp · {{Page name}} · layout, hierarchy, brand and copy (not final)</div>
+
+<header data-section="header">
+  <div class="wrap">
+    <a class="logo" href="#"><img src="../research/{{assets/logo.svg}}" alt="{{Brand}}"></a>
+    <nav><a href="#">{{Nav 1}}</a><a href="#">{{Nav 2}}</a><a href="#">{{Nav 3}}</a><a href="#">{{Nav 4}}</a></nav>
+    <a class="btn" href="#">{{Header CTA}}</a>
+    <span class="menu" aria-hidden="true"></span>
+  </div>
+</header>
+
+<main>
+  <!-- Hero*: optimized on Home (persona / intent / campaign variants replace this copy) -->
+  <section data-section="hero">
+    <div class="wrap">
+      <div class="copy">
+        <span class="eyebrow">{{Eyebrow}}</span>
+        <h1>{{Hero headline}}</h1>
+        <p class="lead">{{Hero subcopy: one or two lines}}</p>
+        <div class="actions"><a class="btn" href="#">{{Primary CTA}}</a><a class="btn secondary" href="#">{{Secondary CTA}}</a></div>
+      </div>
+      <div class="media"><img src="../research/{{assets/hero.jpg}}" alt="{{Hero image}}"></div>
+    </div>
+  </section>
+
+  <section data-section="card-grid" data-surface="alt">
+    <div class="wrap">
+      <div class="head"><span class="eyebrow">{{Eyebrow}}</span><h2>{{Card grid heading}}</h2></div>
+      <div class="grid">
+        <article class="card">
+          <div class="media"><img src="../research/{{assets/card-1.jpg}}" alt=""></div>
+          <div class="body"><h3>{{Card title}}</h3><p class="muted">{{Card copy}}</p><a href="#">{{Card link}} →</a></div>
+        </article>
+        <article class="card">
+          <div class="media"><img src="../research/{{assets/card-2.jpg}}" alt=""></div>
+          <div class="body"><h3>{{Card title}}</h3><p class="muted">{{Card copy}}</p><a href="#">{{Card link}} →</a></div>
+        </article>
+        <article class="card">
+          <div class="media"><img src="../research/{{assets/card-3.jpg}}" alt=""></div>
+          <div class="body"><h3>{{Card title}}</h3><p class="muted">{{Card copy}}</p><a href="#">{{Card link}} →</a></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lockup: add class="reverse" to put the image on the right -->
+  <section data-section="lockup">
+    <div class="wrap">
+      <div class="media"><img src="../research/{{assets/lockup.jpg}}" alt=""></div>
+      <div class="copy">
+        <span class="eyebrow">{{Eyebrow}}</span>
+        <h2>{{Lockup heading}}</h2>
+        <p class="lead">{{Lockup copy}}</p>
+        <div class="actions"><a class="btn secondary" href="#">{{Lockup CTA}}</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Listing: a custom type's listing page (filters + rows) -->
+  <section data-section="listing">
+    <div class="wrap">
+      <div class="head">
+        <div><span class="eyebrow">{{Eyebrow}}</span><h2>{{Listing heading}}</h2></div>
+        <div class="filters"><span class="chip on">{{All}}</span><span class="chip">{{Filter}}</span><span class="chip">{{Filter}}</span></div>
+      </div>
+      <ul>
+        <li><div class="media"><img src="../research/{{assets/item-1.jpg}}" alt=""></div><div class="body"><h3>{{Item title}}</h3><span class="meta">{{Item meta}}</span></div><a class="btn secondary" href="#">{{Item CTA}}</a></li>
+        <li><div class="media"><img src="../research/{{assets/item-2.jpg}}" alt=""></div><div class="body"><h3>{{Item title}}</h3><span class="meta">{{Item meta}}</span></div><a class="btn secondary" href="#">{{Item CTA}}</a></li>
+        <li><div class="media"><img src="../research/{{assets/item-3.jpg}}" alt=""></div><div class="body"><h3>{{Item title}}</h3><span class="meta">{{Item meta}}</span></div><a class="btn secondary" href="#">{{Item CTA}}</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Banner*: the A/B-tested CTA band on Home -->
+  <section data-section="banner" data-surface="inverse">
+    <div class="wrap">
+      <div class="copy"><h2>{{Banner heading}}</h2><p class="lead">{{Banner copy}}</p></div>
+      <a class="btn" href="#">{{Banner CTA}}</a>
+    </div>
+  </section>
+</main>
+
+<footer data-section="footer" data-surface="inverse">
+  <div class="wrap">
+    <div class="cols">
+      <div><a class="logo" href="#"><img src="../research/{{assets/logo-white.svg}}" alt="{{Brand}}"></a><p class="muted" style="margin-top:16px;max-width:32ch">{{Footer tagline}}</p></div>
+      <div><h4>{{Column}}</h4><ul><li><a href="#">{{Link}}</a></li><li><a href="#">{{Link}}</a></li><li><a href="#">{{Link}}</a></li></ul></div>
+      <div><h4>{{Column}}</h4><ul><li><a href="#">{{Link}}</a></li><li><a href="#">{{Link}}</a></li><li><a href="#">{{Link}}</a></li></ul></div>
+      <div><h4>{{Column}}</h4><ul><li><a href="#">{{Link}}</a></li><li><a href="#">{{Link}}</a></li><li><a href="#">{{Link}}</a></li></ul></div>
+    </div>
+    <div class="legal"><span>{{© Brand legal line}}</span><span>Demo mock-up · comp for plan approval</span></div>
+  </div>
+</footer>
+</body>
+</html>
