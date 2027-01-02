@@ -123,8 +123,9 @@ refers to a particular workspace.
 | `agents/` | `researcher` (brand research) and `qa` (runs and judges the gate) |
 | `rules/` | Detail the skills link to: ACES, research, brand, content, Optimization (safety stops are in `HARNESS.md`). `rules/known-issues.md` lists problems earlier builds solved and the fix that worked: agents check it before debugging |
 | `questions/intake.md` | What to ask for each missing input |
-| `templates/` | Files copied **into** the demo. After that the demo owns them |
-| `bin/` | `demo-mk1` (the CLI) and plain Node scripts: `preflight`, `environment`, `scaffold`, `apply-templates`, `gate`, `deploy` |
+| `templates/` | Files copied **into** the demo. After that the demo owns them (`templates/comp/page.html` is the plan's comp page) |
+| `bin/` | `demo-mk1` (the CLI) and plain Node scripts: `preflight`, `environment`, `scaffold`, `apply-templates`, `comp` (renders the plan's comp), `gate`, `deploy` |
+| `test/` | `pnpm test` (`node --test`, no dependencies): checks for the harness's own scripts |
 
 **Delete test:** after a build, delete this harness. The demo must still run, reset and pass its own `qa/`.
 

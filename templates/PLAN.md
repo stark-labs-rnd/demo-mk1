@@ -36,6 +36,15 @@ Brief: `brief.md` · Research: `research/RESEARCH.md` · Harness: demo-mk1@{{ver
 
 Personas: {{name — traits — one-line overview}}
 
+## Comp
+Part of this plan: approving the plan approves the comp. High level (layout, hierarchy, brand, copy), not
+pixel-perfect, no interactions. Made with `bin/comp.mjs` (`comp/comp.json`).
+
+| Page | Why it's in the comp | Desktop (1440) | Mobile (390) |
+|---|---|---|---|
+| Home | baseline for every scenario | `comp/home-1440.png` | `comp/home-390.png` |
+| {{Key page}} | {{why: e.g. the main scenario's destination page}} | `comp/{{page}}-1440.png` | `comp/{{page}}-390.png` |
+
 ## Authoring story
 - Edit target: {{component on Home}}, changing {{field}} from "…" to "…"
 - Build-it-live draft: {{component}}, added to {{page}} via Add existing content
